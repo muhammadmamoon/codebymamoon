@@ -9,7 +9,7 @@ export function Pricing() {
   return (
     <Section id="pricing" eyebrow="Pricing" title="Fixed quotes, clear starting points" intro={pricing.intro}>
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        <div className="card overflow-hidden" data-reveal>
+        <div className="card self-start overflow-hidden" data-reveal>
           <table className="w-full text-left text-[15px]">
             <caption className="sr-only">Starting prices by service</caption>
             <thead className="border-b border-line bg-paper text-xs uppercase tracking-[0.14em] text-muted">
@@ -23,7 +23,7 @@ export function Pricing() {
                 <tr key={s.id}>
                   <th scope="row" className="px-5 py-5 align-top font-normal sm:px-6">
                     <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-accent">{nicheLabel[s.id]}</span>
-                    <a href={`#service-${s.id}`} className="mt-1 block font-display text-base font-semibold text-ink hover:text-accent sm:text-lg">
+                    <a href={`#service-${s.id}`} className="flex min-h-[44px] items-center font-display text-base font-semibold text-ink hover:text-accent sm:text-lg">
                       {s.title}
                     </a>
                   </th>

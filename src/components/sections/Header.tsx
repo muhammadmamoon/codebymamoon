@@ -37,7 +37,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <ButtonLink href={site.brand.bookingUrl} className="hidden sm:inline-flex" ariaLabel="Book a call (opens Calendly in a new tab)">
+          <ButtonLink href={site.brand.bookingUrl} className="!px-4 sm:!px-5" ariaLabel="Book a call (opens Calendly in a new tab)">
             Book a call
           </ButtonLink>
           <MobileMenu items={navItems} bookingUrl={site.brand.bookingUrl} bookingLabel={site.brand.bookingLabel} />

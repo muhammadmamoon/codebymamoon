@@ -33,19 +33,21 @@ export function CaseStudies() {
             data-reveal
             aria-labelledby={`case-${c.slug}-title`}
           >
-            <div className={`relative border-line bg-paper ${i % 2 ? 'lg:order-2 lg:border-l' : 'lg:border-r'} border-b lg:border-b-0`}>
+            <div
+              className={`flex items-center border-b border-line bg-paper p-4 sm:p-6 lg:border-b-0 lg:p-8 ${i % 2 ? 'lg:order-2 lg:border-l' : 'lg:border-r'}`}
+            >
               {c.image ? (
-                <div className="relative aspect-[16/10] h-full w-full lg:aspect-auto lg:min-h-[340px]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg border border-line bg-surface shadow-[0_1px_2px_rgba(20,22,26,0.06),0_8px_24px_-12px_rgba(20,22,26,0.18)]">
                   <Image
                     src={c.image.src}
                     alt={c.image.alt}
                     fill
-                    sizes="(min-width: 1152px) 560px, (min-width: 1024px) 50vw, 100vw"
-                    className="object-cover object-top"
+                    sizes="(min-width: 1152px) 480px, (min-width: 1024px) 42vw, 92vw"
+                    className="object-cover object-left-top"
                   />
                 </div>
               ) : (
-                <div className="flex aspect-[16/10] items-center justify-center text-sm font-medium text-muted">
+                <div className="flex aspect-[16/10] w-full items-center justify-center rounded-lg border border-dashed border-line text-sm font-medium text-muted">
                   Screenshot coming soon
                 </div>
               )}
@@ -80,11 +82,15 @@ export function CaseStudies() {
               </dl>
 
               <div className="mt-6 flex flex-wrap items-end justify-between gap-4 pt-1 lg:mt-auto lg:pt-6">
-                <ul className="flex flex-wrap gap-2" aria-label="Tech stack">
-                  {c.stack.map((t) =>
-                    isFilled(t) ? <Chip key={t}>{t}</Chip> : <li key={t}><TodoNote text={t} /></li>,
-                  )}
-                </ul>
+                {c.stack.some(isFilled) ? (
+                  <ul className="flex flex-wrap gap-2" aria-label="Tech stack">
+                    {c.stack.filter(isFilled).map((t) => (
+                      <Chip key={t}>{t}</Chip>
+                    ))}
+                  </ul>
+                ) : (
+                  c.stack.map((t, idx) => <TodoNote key={idx} text={t} />)
+                )}
                 {c.link ? (
                   <a href={c.link} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-[44px] items-center gap-1">
                     {hostname(c.link)}
