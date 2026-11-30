@@ -2,6 +2,11 @@
 
 Studio site for [codebymamoon.com](https://codebymamoon.com). Next.js 14 (App Router), Tailwind CSS, statically rendered.
 
+**Rendering modes** (set before first paint by an inline script in `src/app/layout.tsx`):
+- **full** — width ≥ 768px, > 4 CPU cores, motion allowed: WebGL hero (three.js), GSAP/ScrollTrigger, Lenis smooth scroll, custom cursor, boot screen. Loaded as lazy chunks.
+- **lite** — phones, low-power devices, `prefers-reduced-motion`: static poster + simple fades. No WebGL/GSAP downloaded.
+- No JS: plain, fully readable HTML. Append `?fx=full` or `?fx=lite` to a URL to force a mode while testing.
+
 ## Edit content
 
 Everything on the page comes from **`src/content/site.ts`**: services, prices, case studies, demos, process, FAQ, about, contact details.
@@ -24,9 +29,18 @@ npm run build && npm start
 1. hPanel → Databases → MySQL Databases: create a database and user.
 2. Open phpMyAdmin and run `db/schema.sql`.
 3. hPanel → Databases → Remote MySQL: allow remote access (Vercel uses changing IPs, so allow any host `%`; use a strong password).
-4. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` in `.env` and in Vercel.
+4. Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` in `.env` and in Vercel (plus the admin variables below).
 
 Submissions land in the `contact_submissions` table. Without credentials the form shows an error asking people to email instead.
+
+## Admin panel & visitor tracking
+
+`/admin` shows visitors, page views, top pages, referrers, UTM campaigns, countries, devices, browsers, Book-a-call clicks and the latest contact messages (7 / 30 / 90 days).
+
+- Set `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` (32+ random characters) — see `.env.example`. Without them the login page shows setup instructions.
+- Tracking is first-party and cookieless (`src/lib/analytics.ts`): a daily-rotating hashed visitor ID, no IP addresses stored; bots, Do-Not-Track and GPC are skipped. Country comes from Vercel's `x-vercel-ip-country` header.
+- Tables: `page_views` and `events` in `db/schema.sql` (re-run it — it is idempotent).
+- Any element with `data-track="name"` reports a click event.
 
 ## SEO routes
 
