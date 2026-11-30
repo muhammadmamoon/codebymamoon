@@ -4,8 +4,10 @@ import { site } from '@/content/site';
 import './globals.css';
 
 const display = Space_Grotesk({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-display', display: 'swap' });
-const text = Inter({ subsets: ['latin'], variable: '--font-text', display: 'swap' });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });
+// Body + mono use display: optional: preloaded, so normally ready for first paint; if not, the size-matched fallback
+// stays and there is no second full-page relayout on slow phones. Headings keep swap (few elements to re-lay out).
+const text = Inter({ subsets: ['latin'], variable: '--font-text', display: 'optional' });
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'optional' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),

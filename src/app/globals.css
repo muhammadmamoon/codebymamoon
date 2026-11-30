@@ -18,7 +18,7 @@
     @apply bg-bg font-sans text-[17px] leading-[1.6] text-fg antialiased;
   }
   [id] {
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 3rem;
   }
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-red;
@@ -65,19 +65,19 @@
 }
 
 /* ---------- Global texture: grain + scanlines (very low opacity, decorative) ---------- */
-.noise::before,
-.noise::after {
+html[data-fx='full'] .noise::before,
+html[data-fx='full'] .noise::after {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 70;
 }
-.noise::before {
+html[data-fx='full'] .noise::before {
   opacity: 0.06;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.noise::after {
+html[data-fx='full'] .noise::after {
   opacity: 0.035;
   background: repeating-linear-gradient(to bottom, #fff 0 1px, transparent 1px 3px);
 }
@@ -90,9 +90,7 @@ html[data-boot] #boot {
   display: flex;
   animation: boot-out 0.28s steps(4, end) 1.05s forwards;
 }
-html[data-boot] body {
-  overflow: hidden;
-}
+/* No overflow lock during boot: hiding the scrollbar would reflow the page when it returns (layout shift). */
 #boot .boot-line {
   opacity: 0;
   animation: boot-line 0.01s linear forwards;
@@ -241,7 +239,6 @@ html[data-boot] body {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: var(--img);
   background-size: cover;
   background-position: left top;
   mix-blend-mode: screen;
@@ -254,6 +251,12 @@ html[data-boot] body {
 }
 .rgb-split::after {
   filter: url(#fx-cyan);
+}
+.rgb-split:hover::before,
+.rgb-split:hover::after,
+.rgb-split:focus-within::before,
+.rgb-split:focus-within::after {
+  background-image: var(--img);
 }
 .rgb-split:hover::before,
 .rgb-split:focus-within::before {
@@ -341,6 +344,11 @@ html[data-boot] body {
   to {
     transform: translateX(-50%);
   }
+}
+
+/* Lite mode: the marquee rows duplicate the grouped stack list above them, so they are not rendered at all. */
+html[data-fx='lite'] .marquee {
+  display: none;
 }
 
 /* ---------- About photo: duotone + scanlines ---------- */
