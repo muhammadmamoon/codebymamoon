@@ -1,25 +1,21 @@
 import type { ReactNode } from 'react';
 
-type Tone = 'neutral' | 'accent' | 'demo';
+type Tone = 'neutral' | 'red' | 'demo';
 
 const tones: Record<Tone, string> = {
-  neutral: 'border-line bg-surface text-muted',
-  accent: 'border-transparent bg-accent-soft text-accent-ink',
-  demo: 'border-amber-300 bg-amber-50 text-amber-900',
+  neutral: 'border-line text-soft',
+  red: 'border-red/50 text-red-hover',
+  demo: 'border-fg/70 bg-fg text-bg',
 };
 
 export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: Tone }) {
   return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide ${tones[tone]}`}
-    >
+    <span className={`inline-flex items-center border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.16em] ${tones[tone]}`}>
       {children}
     </span>
   );
 }
 
 export function Chip({ children }: { children: ReactNode }) {
-  return (
-    <li className="rounded-md border border-line bg-surface px-2.5 py-1 text-sm text-ink/80">{children}</li>
-  );
+  return <li className="border border-line bg-bg px-2.5 py-1 font-mono text-[12px] text-soft">{children}</li>;
 }

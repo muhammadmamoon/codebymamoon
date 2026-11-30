@@ -4,24 +4,32 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        paper: '#FAF9F6',
-        surface: '#FFFFFF',
-        ink: '#14161A',
-        muted: '#555B63',
-        line: '#E4E2DC',
-        accent: {
-          DEFAULT: '#0E6B58',
-          hover: '#0A5546',
-          soft: '#E4F1EC',
-          ink: '#0A4A3D',
+        bg: '#0A0A0B',
+        surface: '#111114',
+        raised: '#17171B',
+        line: '#26262C',
+        fg: '#EDEDED',
+        muted: '#8B8B94',
+        // Slightly lighter than muted, for small text that must pass AA on raised surfaces.
+        soft: '#A6A6AE',
+        red: {
+          DEFAULT: '#FF2D2D',
+          hover: '#FF4747',
+          glow: 'rgba(255,45,45,0.35)',
+          dim: '#3A1416',
         },
       },
       fontFamily: {
         display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         sans: ['var(--font-text)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       maxWidth: {
         prose: '68ch',
+      },
+      transitionTimingFunction: {
+        expo: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        power3: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
       },
     },
   },

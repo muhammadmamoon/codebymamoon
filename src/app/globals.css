@@ -512,3 +512,8 @@ html.lenis body {
     display: none !important;
   }
 }
+
+/* The pinned case-study track is wider than the viewport; clip it without creating a scroll container. */
+#case-studies {
+  overflow-x: clip;
+}
