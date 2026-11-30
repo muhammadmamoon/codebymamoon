@@ -31,7 +31,13 @@ async function handle(form: FormData, headers: Headers): Promise<Result> {
     await recordServerEvent('contact_form', headers);
     return { ok: true };
   } catch (err) {
-    console.error('[contact] could not save submission:', err instanceof Error ? err.message : err);
+    const reason = err instanceof Error ? err.message : String(err);
+    console.error(
+      '[contact] could not save submission:',
+      reason === 'DATABASE_NOT_CONFIGURED'
+        ? 'MySQL is not configured. Set MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD and MYSQL_DATABASE in .env (or in Vercel) and restart the server.'
+        : reason,
+    );
     return {
       ok: false,
       status: 503,
