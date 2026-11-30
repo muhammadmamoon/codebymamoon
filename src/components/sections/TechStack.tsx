@@ -1,24 +1,53 @@
 import { site } from '@/content/site';
-import { Chip } from '@/components/ui/Badge';
 import { Section } from '@/components/ui/Section';
 
-export function TechStack() {
+function Row({ items, reverse }: { items: string[]; reverse?: boolean }) {
+  const item = (label: string, hidden?: boolean) => (
+    <li
+      key={(hidden ? 'b-' : 'a-') + label}
+      aria-hidden={hidden || undefined}
+      className="mr-3 flex shrink-0 items-center gap-3 border border-line bg-surface px-4 py-3 font-mono text-[13px] uppercase tracking-[0.12em] text-soft transition-colors hover:border-red/50 hover:text-fg"
+    >
+      <span aria-hidden className="h-1 w-1 bg-red" />
+      {label}
+    </li>
+  );
   return (
-    <Section id="stack" eyebrow="Tech stack" title="Tools I use every week" tone="surface">
-      <dl className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))]">
-        {site.techStack.map((g) => (
+    <div className="marquee overflow-hidden">
+      {/* Second copy is aria-hidden: it only exists to make the loop seamless. */}
+      <ul className={`marquee-track ${reverse ? 'reverse' : ''}`}>
+        {items.map((l) => item(l))}
+        {items.map((l) => item(l, true))}
+      </ul>
+    </div>
+  );
+}
+
+export function TechStack() {
+  const groups = site.techStack;
+  const half = Math.ceil(groups.length / 2);
+  const rowA = groups.slice(0, half).flatMap((g) => g.items);
+  const rowB = groups.slice(half).flatMap((g) => g.items);
+
+  return (
+    <Section id="stack" eyebrow="Tech stack" title="Tools I use every week">
+      {/* Grouped list: the canonical, readable version (also what crawlers read). */}
+      <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-5">
+        {groups.map((g) => (
           <div key={g.group} data-reveal>
-            <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">{g.group}</dt>
-            <dd className="mt-3">
-              <ul className="flex flex-wrap gap-2">
-                {g.items.map((item) => (
-                  <Chip key={item}>{item}</Chip>
-                ))}
-              </ul>
-            </dd>
+            <dt className="mono-label text-muted">
+              <span aria-hidden className="text-red">&gt; </span>
+              {g.group}
+            </dt>
+            <dd className="mt-2 text-[15px] leading-relaxed text-soft">{g.items.join(', ')}</dd>
           </div>
         ))}
       </dl>
+
+      <div aria-hidden className="mt-14 space-y-3 sm:-mx-6 lg:-mx-10">
+        <Row items={rowA} />
+        <Row items={rowB} reverse />
+      </div>
     </Section>
   );
 }

@@ -66,7 +66,7 @@ export function MobileMenu({ items, bookingUrl, bookingLabel }: Props) {
         aria-controls="mobile-menu"
         aria-label={open ? 'Close menu' : 'Open menu'}
         onClick={() => setOpen((v) => !v)}
-        className="relative z-50 inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink"
+        className="relative z-50 inline-flex h-11 w-11 items-center justify-center border border-line bg-surface text-fg"
       >
         {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
       </button>
@@ -75,17 +75,18 @@ export function MobileMenu({ items, bookingUrl, bookingLabel }: Props) {
         id="mobile-menu"
         ref={panelRef}
         hidden={!open}
-        className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-line bg-paper"
+        className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto border-t border-line bg-bg"
       >
-        <nav aria-label="Mobile" className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <nav aria-label="Mobile" className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6">
           <ul className="divide-y divide-line border-y border-line">
             {items.map((item) => (
               <li key={item.href}>
                 <a
                   href={item.href}
                   onClick={() => close(false)}
-                  className="flex min-h-[56px] items-center font-display text-xl font-medium text-ink"
+                  className="flex min-h-[56px] items-center gap-3 font-display text-xl font-medium text-fg"
                 >
+                  <span aria-hidden className="font-mono text-xs text-red">&gt;</span>
                   {item.label}
                 </a>
               </li>
@@ -93,10 +94,11 @@ export function MobileMenu({ items, bookingUrl, bookingLabel }: Props) {
           </ul>
           <a
             href={bookingUrl}
+            data-track="book_call_menu"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => close(false)}
-            className="mt-8 flex min-h-[52px] w-full items-center justify-center rounded-full bg-accent px-6 font-semibold text-white hover:bg-accent-hover"
+            className="mt-8 flex min-h-[52px] w-full items-center justify-center bg-red px-6 font-mono text-[13px] uppercase tracking-[0.12em] text-bg hover:bg-red-hover"
           >
             {bookingLabel}
           </a>

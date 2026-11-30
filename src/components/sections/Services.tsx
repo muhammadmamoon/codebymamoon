@@ -1,6 +1,4 @@
-import { Check } from 'lucide-react';
 import { nicheLabel, site } from '@/content/site';
-import { Badge } from '@/components/ui/Badge';
 import { Section } from '@/components/ui/Section';
 import { Filled } from '@/components/ui/Todo';
 
@@ -12,45 +10,65 @@ export function Services() {
       title="Three ways I can help"
       intro="Pick the one that sounds like you. Each starts with a 30-minute call and a fixed quote."
     >
-      <div className="grid gap-6 lg:grid-cols-3">
-        {site.services.map((s) => (
-          <article key={s.id} id={`service-${s.id}`} className="card flex flex-col p-6 sm:p-7" data-reveal>
-            <div>
-              <Badge tone="accent">{nicheLabel[s.id]}</Badge>
-            </div>
-            <h3 className="mt-4 font-display text-xl font-semibold leading-snug text-ink">{s.title}</h3>
-            <p className="mt-2 text-[15px] text-muted">{s.forWho}</p>
+      <div className="grid gap-5 lg:grid-cols-3 [perspective:1200px]">
+        {site.services.map((s, i) => (
+          <article
+            key={s.id}
+            id={`service-${s.id}`}
+            aria-labelledby={`service-${s.id}-title`}
+            data-reveal="clip"
+            data-tilt
+            className="panel brackets scan flex flex-col p-6 transition-colors duration-300 hover:border-red/40 sm:p-7"
+          >
+            <p className="mono-label flex items-center justify-between text-muted">
+              <span>
+                <span aria-hidden>MODULE_0{i + 1} {'//'} </span>
+                <span className="text-red-hover">{nicheLabel[s.id]}</span>
+              </span>
+              <span aria-hidden className="h-1.5 w-1.5 bg-red" />
+            </p>
+            <h3 id={`service-${s.id}-title`} className="mt-6 font-display text-[1.6rem] font-bold leading-tight tracking-[-0.02em] text-fg">
+              {s.title}
+            </h3>
+            <p className="mt-3 text-[15px] text-soft">{s.forWho}</p>
 
-            <h4 className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-ink">What you get</h4>
+            <h4 className="mono-label mt-8 text-muted">
+              <span aria-hidden>&gt; </span>What you get
+            </h4>
             <ul className="mt-3 space-y-2.5">
               {s.outcomes.map((o) => (
-                <li key={o} className="flex gap-2.5 text-[15px] leading-snug text-ink">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+                <li key={o} className="flex gap-3 text-[15px] leading-snug text-fg">
+                  <span aria-hidden className="mt-[0.55em] h-px w-3 shrink-0 bg-red" />
                   {o}
                 </li>
               ))}
             </ul>
 
-            <h4 className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-ink">Deliverables</h4>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] leading-snug text-muted marker:text-line">
+            <h4 className="mono-label mt-8 text-muted">
+              <span aria-hidden>&gt; </span>Deliverables
+            </h4>
+            <ul className="mt-3 space-y-1.5 font-mono text-[13px] leading-relaxed text-soft">
               {s.deliverables.map((d) => (
-                <li key={d}>{d}</li>
+                <li key={d}>
+                  <span aria-hidden className="text-muted">+ </span>
+                  {d}
+                </li>
               ))}
             </ul>
 
             <div className="flex-1" aria-hidden />
-            <dl className="mt-7 grid grid-cols-2 gap-4 border-t border-line pt-5 text-[15px]">
+            <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-line pt-5">
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Projects from</dt>
-                <dd className="mt-1 font-display text-lg font-semibold text-ink">
-                  <Filled value={s.priceFrom} fallback={<span className="text-base font-medium">Quoted after a call</span>}>
-                    {(v) => v}
+                <dt className="mono-label text-muted">Projects from</dt>
+                <dd className="mt-1.5 font-display text-xl font-bold text-fg">
+                  <Filled value={s.priceFrom} fallback={<span className="text-base font-medium text-soft">Quoted after a call</span>}>
+                    {(v) => <span className="text-red-hover">{v}</span>}
                   </Filled>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Timeline</dt>
-                <dd className="mt-1 text-ink">
+                <dt className="mono-label text-muted">Timeline</dt>
+                <dd className="mt-1.5 text-[15px] text-fg">
                   <Filled value={s.timeline} fallback="Set in your quote">
                     {(v) => v}
                   </Filled>

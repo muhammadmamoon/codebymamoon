@@ -35,9 +35,9 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail: string }) {
 
   if (state.kind === 'sent') {
     return (
-      <div role="status" className="card p-6 sm:p-8">
-        <p className="font-display text-xl font-semibold text-ink">Message sent.</p>
-        <p className="mt-2 text-muted">Thanks. I’ll reply by email.</p>
+      <div role="status" className="panel brackets p-6 sm:p-8">
+        <p className="font-display text-xl font-bold text-fg">Message sent.</p>
+        <p className="mt-2 text-soft">Thanks. I’ll reply by email.</p>
         <button type="button" onClick={() => setState({ kind: 'idle' })} className="link mt-4 min-h-[44px]">
           Send another message
         </button>
@@ -46,27 +46,27 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail: string }) {
   }
 
   return (
-    <form action="/api/contact" method="POST" onSubmit={onSubmit} className="card space-y-4 p-6 sm:p-8">
-      <p className="font-display text-lg font-semibold text-ink">Or send a message</p>
+    <form action="/api/contact" method="POST" onSubmit={onSubmit} className="panel space-y-4 p-6 sm:p-8">
+      <p className="mono-label text-fg"><span aria-hidden className="text-red">&gt; </span>Or send a message</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="cf-name" className="mb-1.5 block text-sm font-medium text-ink">Name</label>
+          <label htmlFor="cf-name" className="mb-1.5 block font-mono text-[12px] uppercase tracking-[0.12em] text-soft">Name</label>
           <input id="cf-name" name="name" type="text" required maxLength={120} autoComplete="name" className="field" />
         </div>
         <div>
-          <label htmlFor="cf-email" className="mb-1.5 block text-sm font-medium text-ink">Email</label>
+          <label htmlFor="cf-email" className="mb-1.5 block font-mono text-[12px] uppercase tracking-[0.12em] text-soft">Email</label>
           <input id="cf-email" name="email" type="email" required maxLength={254} autoComplete="email" className="field" />
         </div>
       </div>
       <div>
-        <label htmlFor="cf-phone" className="mb-1.5 block text-sm font-medium text-ink">
-          Phone or WhatsApp <span className="font-normal text-muted">(optional)</span>
+        <label htmlFor="cf-phone" className="mb-1.5 block font-mono text-[12px] uppercase tracking-[0.12em] text-soft">
+          Phone or WhatsApp <span className="normal-case tracking-normal text-muted">(optional)</span>
         </label>
         <input id="cf-phone" name="phone" type="tel" maxLength={40} autoComplete="tel" className="field" />
       </div>
       <div>
-        <label htmlFor="cf-message" className="mb-1.5 block text-sm font-medium text-ink">What do you need help with?</label>
+        <label htmlFor="cf-message" className="mb-1.5 block font-mono text-[12px] uppercase tracking-[0.12em] text-soft">What do you need help with?</label>
         <textarea id="cf-message" name="message" required minLength={10} maxLength={5000} rows={5} className="field resize-y" />
       </div>
 
@@ -77,19 +77,19 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail: string }) {
       </div>
 
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted">
+        <p className="text-sm text-soft">
           Only used to reply to you. See the <a href="/privacy" className="link">privacy notice</a>.
         </p>
         <button
           type="submit"
           disabled={state.kind === 'sending'}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full bg-ink px-6 font-semibold text-white transition-colors hover:bg-ink/85 disabled:opacity-60"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center border border-fg/70 px-6 font-mono text-[12px] uppercase tracking-[0.12em] text-fg transition-colors hover:border-red hover:text-red-hover disabled:opacity-60"
         >
           {state.kind === 'sending' ? 'Sending…' : 'Send message'}
         </button>
       </div>
 
-      <p role="alert" aria-live="polite" className="min-h-0 text-sm font-medium text-red-700">
+      <p role="alert" aria-live="polite" className="min-h-0 font-mono text-sm text-red-hover">
         {state.kind === 'error' ? state.message : ''}
       </p>
     </form>
