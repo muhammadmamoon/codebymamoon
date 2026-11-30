@@ -10,6 +10,7 @@ import Lenis from 'lenis';
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const HEADER_OFFSET = 80;
+const SECTION_LANDING = 56;
 const GLYPHS = '!<>-_\\/[]{}—=+*^?#01ABCDEFXZ';
 const rand = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => Array.from(root.querySelectorAll<T>(sel) as NodeListOf<T>);
@@ -48,7 +49,8 @@ export function initFull(): () => void {
     const target = id ? document.getElementById(id) : null;
     if (!target) return;
     e.preventDefault();
-    lenis.scrollTo(target, { offset: id === 'home' ? -HEADER_OFFSET * 2 : -HEADER_OFFSET, duration: 1.1 });
+    // Sections have generous top padding, so land slightly into it: the heading sits ~120px under the header.
+    lenis.scrollTo(id === 'home' ? 0 : target, { offset: SECTION_LANDING, duration: 1.1 });
     history.pushState(null, '', `#${id}`);
     if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     target.focus({ preventScroll: true });
@@ -56,42 +58,75 @@ export function initFull(): () => void {
 
   const ctx = gsap.context(() => {
     /* ---------------- Hero headline: character scramble-in ---------------- */
+    // The real <h1> is never split or re-laid-out (no layout shift, screen readers read it untouched). An aria-hidden
+    // copy is laid exactly over it, split into chars with locked widths, scrambled in, then removed. While it plays,
+    // the real headline's text is transparent (a colour change, not a layout change).
     const title = document.querySelector<HTMLElement>('[data-hero-title]');
-    if (title) {
-      SplitText.create(title, {
-        type: 'words,chars',
-        aria: 'auto', // h1 keeps an aria-label; split chars are aria-hidden
-        onSplit(self) {
-          const chars = self.chars as HTMLElement[];
-          const finals = chars.map((c) => c.textContent ?? '');
-          return gsap.from(chars, {
-            autoAlpha: 0,
-            duration: 0.04,
-            delay: introDelay,
-            stagger: { each: 0.022 },
-            ease: 'none',
-            onComplete: () => self.revert(),
-            onStart() {
-              // Each char flickers through 4 random glyphs before settling (≈130ms per char, no full-screen flash).
-              chars.forEach((c, i) => {
-                const start = i * 22;
-                for (let k = 0; k < 4; k++) window.setTimeout(() => (c.textContent = rand()), start + k * 32);
+    if (title && title.offsetParent instanceof HTMLElement) {
+      const overlay = title.cloneNode(true) as HTMLElement;
+      overlay.removeAttribute('id');
+      overlay.removeAttribute('data-hero-title');
+      overlay.setAttribute('aria-hidden', 'true');
+      Object.assign(overlay.style, {
+        position: 'absolute',
+        left: `${title.offsetLeft}px`,
+        top: `${title.offsetTop}px`,
+        width: `${title.offsetWidth}px`,
+        maxWidth: 'none',
+        margin: '0',
+        pointerEvents: 'none',
+      });
+      title.offsetParent.appendChild(overlay);
+      title.style.color = 'transparent';
+
+      const split = SplitText.create(overlay, { type: 'words,chars', aria: 'none' });
+      const chars = split.chars as HTMLElement[];
+      const finals = chars.map((c) => c.textContent ?? '');
+      chars.forEach((c) => {
+        c.style.width = `${c.getBoundingClientRect().width}px`; // glyph swaps can't move neighbours
+        c.style.textAlign = 'center';
+      });
+      const timers: number[] = [];
+      const finish = () => {
+        timers.forEach((t) => window.clearTimeout(t));
+        overlay.remove();
+        title.style.color = '';
+      };
+      gsap.fromTo(
+        chars,
+        { opacity: 0 },
+        {
+          opacity: 1,
+          duration: 0.04,
+          delay: introDelay,
+          stagger: { each: 0.022 },
+          ease: 'none',
+          onStart() {
+            // Each char flickers through 4 random glyphs before settling (≈130ms per char; text only, no screen flash).
+            chars.forEach((c, i) => {
+              const start = i * 22;
+              for (let k = 0; k < 4; k++) timers.push(window.setTimeout(() => (c.textContent = rand()), start + k * 32));
+              timers.push(
                 window.setTimeout(() => {
                   c.textContent = finals[i];
-                  if (Math.random() < 0.08) gsap.fromTo(c, { color: '#FF2D2D' }, { color: 'inherit', duration: 0.5 });
-                }, start + 130);
-              });
-            },
-          });
+                  if (Math.random() < 0.08) gsap.fromTo(c, { color: '#FF2D2D' }, { color: '#EDEDED', duration: 0.5 });
+                }, start + 130),
+              );
+            });
+          },
+          onComplete: () => {
+            timers.push(window.setTimeout(finish, 650));
+          },
         },
-      });
+      );
+      disposers.push(finish);
     }
 
     /* ---------------- Section headings: rise + one 220ms RGB-split glitch ---------------- */
     $$('[data-glitch]').forEach((h) => {
       gsap.from(h, {
         y: 28,
-        autoAlpha: 0,
+        opacity: 0,
         duration: 0.9,
         ease: 'expo.out',
         scrollTrigger: {
@@ -109,15 +144,15 @@ export function initFull(): () => void {
     /* ---------------- Reveals ---------------- */
     const reveal = $$('[data-reveal]').filter((el) => !el.closest('[data-hscroll]'));
     reveal.forEach((el) => {
-      if (el.dataset.reveal === 'clip') gsap.set(el, { clipPath: 'inset(0% 0% 100% 0%)', autoAlpha: 1 });
-      else gsap.set(el, { autoAlpha: 0, y: 26 });
+      if (el.dataset.reveal === 'clip') gsap.set(el, { clipPath: 'inset(0% 0% 100% 0%)', opacity: 1 });
+      else gsap.set(el, { opacity: 0, y: 26 });
     });
     ScrollTrigger.batch(reveal, {
       start: 'top 90%',
       once: true,
       onEnter: (batch) =>
         gsap.to(batch, {
-          autoAlpha: 1,
+          opacity: 1,
           y: 0,
           clipPath: 'inset(0% 0% 0% 0%)',
           duration: 1,
@@ -134,14 +169,14 @@ export function initFull(): () => void {
 
     /* ---------------- Pricing: monitor power-on, once ---------------- */
     $$('[data-power]').forEach((el, i) => {
-      gsap.set(el, { autoAlpha: 0 });
+      gsap.set(el, { opacity: 0 });
       ScrollTrigger.create({
         trigger: el,
         start: 'top 85%',
         once: true,
         onEnter: () => {
           window.setTimeout(() => {
-            gsap.set(el, { autoAlpha: 1 });
+            gsap.set(el, { opacity: 1 });
             el.classList.add('power-on');
           }, i * 140);
         },
@@ -175,7 +210,7 @@ export function initFull(): () => void {
         aria: 'auto',
         onSplit: (self) =>
           gsap.from(self.words, {
-            autoAlpha: 0,
+            opacity: 0,
             x: () => gsap.utils.random(-14, 14),
             y: () => gsap.utils.random(-8, 8),
             duration: 0.6,
@@ -224,7 +259,7 @@ export function initFull(): () => void {
     if (wrap && track) {
       wrap.classList.add('hscroll-on');
       const cards = $$('.hscroll-card', wrap);
-      gsap.set(cards, { autoAlpha: 1 });
+      gsap.set(cards, { opacity: 1 });
       cards.forEach((c) => c.classList.add('is-visible'));
       const distance = () => Math.max(0, track.scrollWidth - wrap.clientWidth);
       const tween = gsap.to(track, {
@@ -260,13 +295,12 @@ export function initFull(): () => void {
     // Below 1024 the cards are a vertical stack: plain reveals.
     const cards = $$('[data-hscroll] [data-reveal]');
     cards.forEach((c) => {
-      gsap.from(c, {
-        autoAlpha: 0,
-        y: 26,
-        duration: 1,
-        ease: 'expo.out',
-        scrollTrigger: { trigger: c, start: 'top 90%', once: true },
-      });
+      // fromTo with explicit targets: the pre-ready CSS makes the computed opacity 0, so a plain from() would animate 0 → 0.
+      gsap.fromTo(
+        c,
+        { opacity: 0, y: 26 },
+        { opacity: 1, y: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: c, start: 'top 90%', once: true } },
+      );
     });
   });
 
@@ -388,7 +422,7 @@ export function initFull(): () => void {
   on(window, 'load', () => ScrollTrigger.refresh(), { once: true });
   if (window.location.hash.length > 1) {
     const target = document.getElementById(window.location.hash.slice(1));
-    if (target) window.setTimeout(() => lenis.scrollTo(target, { offset: -HEADER_OFFSET, immediate: true }), 50);
+    if (target) window.setTimeout(() => lenis.scrollTo(target, { offset: SECTION_LANDING, immediate: true }), 50);
   }
 
   html.classList.add('fx-ready');

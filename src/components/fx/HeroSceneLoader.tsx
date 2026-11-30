@@ -14,17 +14,25 @@ export function HeroSceneLoader() {
   useEffect(() => {
     if (document.documentElement.dataset.fx !== 'full') return;
     let cancelled = false;
+    let started = false;
     const start = () => {
+      if (started) return;
+      started = true;
       const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       const go = () => !cancelled && setMount(true);
       if (idle) idle(go, { timeout: 1500 });
       else window.setTimeout(go, 300);
     };
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
+    // three.js is ~170 kB and takes a while to parse, so it waits for the first sign of a real visitor
+    // (pointer, scroll, key) or 4s, whichever comes first, and then for an idle moment. The poster covers the wait.
+    const events = ['pointermove', 'pointerdown', 'wheel', 'scroll', 'keydown'] as const;
+    const onFirst = () => start();
+    events.forEach((e) => window.addEventListener(e, onFirst, { once: true, passive: true }));
+    const fallback = window.setTimeout(start, 4000);
     return () => {
       cancelled = true;
-      window.removeEventListener('load', start);
+      window.clearTimeout(fallback);
+      events.forEach((e) => window.removeEventListener(e, onFirst));
     };
   }, []);
 
