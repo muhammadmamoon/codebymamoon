@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { saveContactSubmission } from '@/lib/db';
+import { recordServerEvent } from '@/lib/analytics';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ function clean(value: FormDataEntryValue | null, max: number) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
-async function handle(form: FormData): Promise<Result> {
+async function handle(form: FormData, headers: Headers): Promise<Result> {
   // Honeypot: real people never see or fill this field. Pretend success for bots.
   if (clean(form.get('company_website'), 200)) return { ok: true };
 
@@ -27,6 +28,7 @@ async function handle(form: FormData): Promise<Result> {
 
   try {
     await saveContactSubmission({ name, email, phone: phone || null, message, page: '/' });
+    await recordServerEvent('contact_form', headers);
     return { ok: true };
   } catch (err) {
     console.error('[contact] could not save submission:', err instanceof Error ? err.message : err);
@@ -46,7 +48,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: 'Invalid form data.' }, { status: 400 });
   }
 
-  const result = await handle(form);
+  const result = await handle(form, request.headers);
   const wantsJson = request.headers.get('accept')?.includes('application/json');
 
   if (wantsJson) {
