@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/auth';
 import { getPool } from '@/lib/db';
 import { defaultContent, readOverrides, type ContentSection, type EditableContent } from '@/lib/content';
-import { isFilled } from '@/content/site';
+import { isFilled, site } from '@/content/site';
 import { ContentEditor } from './ContentEditor';
 
 export const dynamic = 'force-dynamic';
@@ -31,11 +31,21 @@ export default async function AdminContent() {
       priceFrom: blankTodo(s.priceFrom),
       timeline: blankTodo(s.timeline),
     })),
+    caseStudies: (overrides.caseStudies ?? defaults.caseStudies).map((c) => ({
+      ...c,
+      result: blankTodo(c.result),
+      stack: c.stack.filter(isFilled),
+    })),
+    demos: (overrides.demos ?? defaults.demos).map((d) => ({ ...d, link: blankTodo(d.link), stack: d.stack.filter(isFilled) })),
     techStack: overrides.techStack ?? defaults.techStack,
     pricing: overrides.pricing ?? defaults.pricing,
   };
+  // Preview URLs for the screenshots bundled with the code.
+  const builtinPreviews = Object.fromEntries(site.caseStudies.filter((c) => c.image).map((c) => [`builtin:${c.slug}`, c.image!.src.src]));
   const customised: Record<ContentSection, boolean> = {
     services: Boolean(overrides.services),
+    caseStudies: Boolean(overrides.caseStudies),
+    demos: Boolean(overrides.demos),
     techStack: Boolean(overrides.techStack),
     pricing: Boolean(overrides.pricing),
   };
@@ -75,14 +85,14 @@ export default async function AdminContent() {
       ) : null}
 
       <p className="mt-6 max-w-[65ch] text-[15px] text-soft">
-        Edit services, skills and pricing. Saving updates the live site within a few seconds. Sections you haven’t changed
+        Edit services, client work, demos, skills and pricing. Saving updates the live site within a few seconds. Sections you haven’t changed
         use the defaults from <code className="font-mono text-[13px] text-fg">src/content/site.ts</code>.
         {overrides.updatedAt ? (
           <span className="mt-1 block font-mono text-[12px] text-muted">Last saved {new Date(overrides.updatedAt).toUTCString()}</span>
         ) : null}
       </p>
 
-      <ContentEditor initial={content} customised={customised} canSave={dbConfigured && !loadError} />
+      <ContentEditor initial={content} customised={customised} canSave={dbConfigured && !loadError} builtinPreviews={builtinPreviews} />
     </div>
   );
 }

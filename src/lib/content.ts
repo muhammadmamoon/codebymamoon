@@ -1,10 +1,11 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
+import type { StaticImageData } from 'next/image';
 import { nicheLabel, site } from '@/content/site';
 import { getPool } from './db';
 
 /**
- * Editable content: services, tech stack and pricing can be changed in /admin/content.
+ * Editable content: services, case studies, demos, tech stack and pricing can be changed in /admin/content.
  * Edits are stored in MySQL (table `site_content`, one JSON document per section). A section with no row,
  * or when the database is unavailable, falls back to the defaults in src/content/site.ts.
  */
@@ -22,10 +23,48 @@ export type EditableService = {
 };
 export type StackGroup = { group: string; items: string[] };
 export type PricingContent = { intro: string; fallback: string; factors: string[] };
-export type EditableContent = { services: EditableService[]; techStack: StackGroup[]; pricing: PricingContent };
+export type EditableCaseStudy = {
+  slug: string;
+  client: string;
+  clientType: string;
+  title: string;
+  problem: string;
+  solution: string;
+  /** Should contain a number, e.g. "Mobile load time 4.1s → 1.3s". Empty = hidden. */
+  result: string;
+  stack: string[];
+  link: string;
+  /** '' (no image), 'builtin:<key>' (bundled screenshot), '/media/<id>' (uploaded in the admin) or an https URL. */
+  image: string;
+  imageAlt: string;
+};
+export type EditableDemo = { title: string; description: string; stack: string[]; link: string };
+export type EditableContent = {
+  services: EditableService[];
+  caseStudies: EditableCaseStudy[];
+  demos: EditableDemo[];
+  techStack: StackGroup[];
+  pricing: PricingContent;
+};
 export type ContentSection = keyof EditableContent;
 
-export const CONTENT_SECTIONS: ContentSection[] = ['services', 'techStack', 'pricing'];
+export const CONTENT_SECTIONS: ContentSection[] = ['services', 'caseStudies', 'demos', 'techStack', 'pricing'];
+
+/** Screenshots bundled with the code (src/content/images), keyed by the default case study slug. */
+const BUILTIN_IMAGES: Record<string, StaticImageData> = Object.fromEntries(
+  site.caseStudies.filter((c) => c.image).map((c) => [c.slug, c.image!.src]),
+);
+
+/** Turns a stored image reference into something next/image can render. */
+export function resolveImage(ref: string): { src: StaticImageData | string; external: boolean; hoverUrl: string } | null {
+  if (ref.startsWith('builtin:')) {
+    const img = BUILTIN_IMAGES[ref.slice(8)];
+    return img ? { src: img, external: false, hoverUrl: `/_next/image?url=${encodeURIComponent(img.src)}&w=1080&q=70` } : null;
+  }
+  if (ref.startsWith('/media/')) return { src: ref, external: false, hoverUrl: `/_next/image?url=${encodeURIComponent(ref)}&w=1080&q=70` };
+  if (/^https:\/\//.test(ref)) return { src: ref, external: true, hoverUrl: ref };
+  return null;
+}
 export const CONTENT_TAG = 'site-content';
 
 export function defaultContent(): EditableContent {
@@ -40,6 +79,20 @@ export function defaultContent(): EditableContent {
       priceFrom: s.priceFrom,
       timeline: s.timeline,
     })),
+    caseStudies: site.caseStudies.map((c) => ({
+      slug: c.slug,
+      client: c.client,
+      clientType: c.clientType,
+      title: c.title,
+      problem: c.problem,
+      solution: c.solution,
+      result: c.result,
+      stack: [...c.stack],
+      link: c.link ?? '',
+      image: c.image ? `builtin:${c.slug}` : '',
+      imageAlt: c.image?.alt ?? '',
+    })),
+    demos: site.demos.map((d) => ({ title: d.title, description: d.description, stack: [...d.stack], link: d.link })),
     techStack: site.techStack.map((g) => ({ group: g.group, items: [...g.items] })),
     pricing: { intro: site.pricing.intro, fallback: site.pricing.fallback, factors: [...site.pricing.factors] },
   };
@@ -82,6 +135,64 @@ export function cleanServices(v: unknown): EditableService[] {
   return out;
 }
 
+/** Only http(s) links; anything else becomes empty. */
+function cleanUrl(v: unknown) {
+  const s = str(v, 500);
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
+function cleanImageRef(v: unknown) {
+  const s = str(v, 500);
+  if (/^builtin:[a-z0-9-]+$/.test(s) && BUILTIN_IMAGES[s.slice(8)]) return s;
+  if (/^\/media\/[a-f0-9]{16,64}$/.test(s)) return s;
+  const url = cleanUrl(s);
+  return url.startsWith('https://') ? url : '';
+}
+
+export function cleanCaseStudies(v: unknown): EditableCaseStudy[] {
+  if (!Array.isArray(v)) throw new Error('Case studies must be a list.');
+  const used = new Set<string>();
+  return v.slice(0, 20).map((raw, i) => {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const client = str(r.client, 120);
+    const title = str(r.title, 200);
+    if (!client || !title) throw new Error(`Case study ${i + 1} needs a client name and a title.`);
+    let slug = slugify(str(r.slug, 40)) || slugify(client) || `case-${i + 1}`;
+    for (let n = 2; used.has(slug); n++) slug = `${slug.replace(/-\d+$/, '')}-${n}`;
+    used.add(slug);
+    const image = cleanImageRef(r.image);
+    return {
+      slug,
+      client,
+      clientType: str(r.clientType, 60),
+      title,
+      problem: str(r.problem, 1000),
+      solution: str(r.solution, 1000),
+      result: str(r.result, 200),
+      stack: list(r.stack, 12, 40),
+      link: cleanUrl(r.link),
+      image,
+      imageAlt: image ? str(r.imageAlt, 200) || `${client} website screenshot` : '',
+    };
+  });
+}
+
+export function cleanDemos(v: unknown): EditableDemo[] {
+  if (!Array.isArray(v)) throw new Error('Demos must be a list.');
+  return v.slice(0, 30).map((raw, i) => {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const title = str(r.title, 120);
+    if (!title) throw new Error(`Demo ${i + 1} needs a title.`);
+    return { title, description: str(r.description, 400), stack: list(r.stack, 12, 40), link: cleanUrl(r.link) };
+  });
+}
+
 export function cleanStack(v: unknown): StackGroup[] {
   if (!Array.isArray(v)) throw new Error('Skills must be a list.');
   const out = v
@@ -105,7 +216,13 @@ export function cleanPricing(v: unknown): PricingContent {
 
 export function cleanContent(v: unknown): EditableContent {
   const r = (v ?? {}) as Record<string, unknown>;
-  return { services: cleanServices(r.services), techStack: cleanStack(r.techStack), pricing: cleanPricing(r.pricing) };
+  return {
+    services: cleanServices(r.services),
+    caseStudies: cleanCaseStudies(r.caseStudies),
+    demos: cleanDemos(r.demos),
+    techStack: cleanStack(r.techStack),
+    pricing: cleanPricing(r.pricing),
+  };
 }
 
 // ---------- storage ----------
@@ -122,6 +239,8 @@ export async function readOverrides(): Promise<Overrides> {
     try {
       const data = JSON.parse(row.data);
       if (row.name === 'services') out.services = cleanServices(data);
+      else if (row.name === 'caseStudies') out.caseStudies = cleanCaseStudies(data);
+      else if (row.name === 'demos') out.demos = cleanDemos(data);
       else if (row.name === 'techStack') out.techStack = cleanStack(data);
       else if (row.name === 'pricing') out.pricing = cleanPricing(data);
       else continue;
@@ -155,13 +274,19 @@ export const getContent = unstable_cache(
     const base = defaultContent();
     try {
       const o = await readOverrides();
-      return { services: o.services ?? base.services, techStack: o.techStack ?? base.techStack, pricing: o.pricing ?? base.pricing };
+      return {
+        services: o.services ?? base.services,
+        caseStudies: o.caseStudies ?? base.caseStudies,
+        demos: o.demos ?? base.demos,
+        techStack: o.techStack ?? base.techStack,
+        pricing: o.pricing ?? base.pricing,
+      };
     } catch (err) {
       console.error('[content] using defaults, database read failed:', err instanceof Error ? err.message : err);
       return base;
     }
   },
-  ['site-content-v1'],
+  ['site-content-v2'],
   { tags: [CONTENT_TAG], revalidate: 600 },
 );
 

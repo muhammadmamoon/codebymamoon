@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { ArrowUpRight } from 'lucide-react';
-import { isFilled, site } from '@/content/site';
+import { isFilled } from '@/content/site';
+import { resolveImage, type EditableCaseStudy, type EditableDemo } from '@/lib/content';
 import { Badge, Chip } from '@/components/ui/Badge';
 import { Section } from '@/components/ui/Section';
 import { Filled, TodoNote } from '@/components/ui/Todo';
@@ -31,10 +32,11 @@ function CountableText({ text }: { text: string }) {
   );
 }
 
-export function CaseStudies() {
-  const demos = site.demos.filter((d) => isFilled(d.link));
-  const hiddenDemos = site.demos.filter((d) => !isFilled(d.link));
-  const total = String(site.caseStudies.length).padStart(2, '0');
+export function CaseStudies({ caseStudies, demos: allDemos }: { caseStudies: EditableCaseStudy[]; demos: EditableDemo[] }) {
+  const demos = allDemos.filter((d) => isFilled(d.link));
+  const hiddenDemos = allDemos.filter((d) => !isFilled(d.link));
+  const total = String(caseStudies.length).padStart(2, '0');
+  if (!caseStudies.length && !demos.length) return null;
 
   return (
     <Section
@@ -44,12 +46,15 @@ export function CaseStudies() {
       intro="Real projects for real businesses: the problem, what I built, and what changed."
     >
       {/* Pinned horizontal track in full mode on ≥1024px (JS adds .hscroll-on); a vertical stack otherwise. */}
+      {caseStudies.length ? (
       <div data-hscroll className="relative">
         <p aria-hidden className="mono-label mb-6 hidden text-muted [.hscroll-on_&]:block">
           Scroll <span className="text-red">→</span> {total} projects
         </p>
         <div className="hscroll-track flex flex-col gap-6">
-          {site.caseStudies.map((c, i) => (
+          {caseStudies.map((c, i) => {
+            const img = resolveImage(c.image);
+            return (
             <article
               key={c.slug}
               id={`case-${c.slug}`}
@@ -61,16 +66,17 @@ export function CaseStudies() {
                 <span aria-hidden className="mono-label text-muted">
                   CASE_{String(i + 1).padStart(2, '0')}/{total}
                 </span>
-                {c.image ? (
+                {img ? (
                   <div
                     className="rgb-split relative aspect-[16/10] w-full border border-line"
                     // Optimised (resized/WebP) copy for the hover effect; only fetched on hover.
-                    style={{ ['--img' as string]: `url(/_next/image?url=${encodeURIComponent(c.image.src.src)}&w=1080&q=70)` }}
+                    style={{ ['--img' as string]: `url("${img.hoverUrl}")` }}
                   >
                     <Image
-                      src={c.image.src}
-                      alt={c.image.alt}
+                      src={img.src}
+                      alt={c.imageAlt}
                       fill
+                      unoptimized={img.external}
                       sizes="(min-width: 1024px) 520px, 92vw"
                       className="object-cover object-left-top"
                     />
@@ -84,7 +90,7 @@ export function CaseStudies() {
 
               <div className="flex flex-col p-6 sm:p-8">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="red">{c.clientType}</Badge>
+                  {c.clientType ? <Badge tone="red">{c.clientType}</Badge> : null}
                   <span className="font-mono text-[13px] text-soft">{c.client}</span>
                 </div>
                 <h3 id={`case-${c.slug}-title`} className="mt-4 font-display text-2xl font-bold leading-snug tracking-[-0.02em] text-fg">
@@ -92,18 +98,22 @@ export function CaseStudies() {
                 </h3>
 
                 <dl className="mt-6 space-y-4 text-[15px]">
-                  <div>
-                    <dt className="mono-label text-muted">
-                      <span aria-hidden>01 </span>Problem
-                    </dt>
-                    <dd className="mt-1 text-soft">{c.problem}</dd>
-                  </div>
-                  <div>
-                    <dt className="mono-label text-muted">
-                      <span aria-hidden>02 </span>Solution
-                    </dt>
-                    <dd className="mt-1 text-soft">{c.solution}</dd>
-                  </div>
+                  {c.problem ? (
+                    <div>
+                      <dt className="mono-label text-muted">
+                        <span aria-hidden>01 </span>Problem
+                      </dt>
+                      <dd className="mt-1 text-soft">{c.problem}</dd>
+                    </div>
+                  ) : null}
+                  {c.solution ? (
+                    <div>
+                      <dt className="mono-label text-muted">
+                        <span aria-hidden>02 </span>Solution
+                      </dt>
+                      <dd className="mt-1 text-soft">{c.solution}</dd>
+                    </div>
+                  ) : null}
                   <Filled value={c.result}>
                     {(v) => (
                       <div className="border-l-2 border-red bg-red-dim/40 px-4 py-3">
@@ -138,12 +148,14 @@ export function CaseStudies() {
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
+      ) : null}
 
       {demos.length > 0 ? (
-        <div className="mt-24">
+        <div className={caseStudies.length ? 'mt-24' : ''}>
           <p className="mono-label flex items-center gap-3 text-soft">
             <span aria-hidden className="inline-block h-px w-8 bg-line" />
             Demos &amp; side builds
@@ -151,12 +163,12 @@ export function CaseStudies() {
           <p className="mt-3 max-w-prose text-soft">Things I built to test ideas and show how I work. These are not client projects.</p>
           <ul className="mt-8 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
             {demos.map((d) => (
-              <li key={d.title} data-reveal className="flex flex-col bg-surface p-5 transition-colors hover:bg-raised">
+              <li key={d.title + d.link} data-reveal className="flex flex-col bg-surface p-5 transition-colors hover:bg-raised">
                 <div className="flex items-start justify-between gap-3">
                   <h4 className="font-display text-lg font-bold leading-snug text-fg">{d.title}</h4>
                   <Badge tone="demo">Demo</Badge>
                 </div>
-                <p className="mt-2 text-[15px] text-soft">{d.description}</p>
+                {d.description ? <p className="mt-2 text-[15px] text-soft">{d.description}</p> : null}
                 {d.stack.some(isFilled) ? (
                   <p className="mt-3 font-mono text-[12px] text-muted">{d.stack.filter(isFilled).join(' · ')}</p>
                 ) : (
@@ -176,8 +188,8 @@ export function CaseStudies() {
               </li>
             ))}
           </ul>
-          {hiddenDemos.map((d) => (
-            <TodoNote key={d.title} text={`Demo "${d.title}" is hidden until its link is set: ${d.link}`} />
+          {hiddenDemos.map((d, idx) => (
+            <TodoNote key={idx} text={`Demo "${d.title}" is hidden until its link is set${d.link ? `: ${d.link}` : '.'}`} />
           ))}
         </div>
       ) : null}

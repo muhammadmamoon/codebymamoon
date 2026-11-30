@@ -27,7 +27,7 @@ export default async function HomePage() {
       />
       <Hero />
       <Services services={content.services} />
-      <CaseStudies />
+      <CaseStudies caseStudies={content.caseStudies} demos={content.demos} />
       <Process />
       <Pricing pricing={content.pricing} services={content.services} />
       <Testimonials />

@@ -18,16 +18,41 @@ type ServiceDraft = {
   timeline: string;
 };
 type GroupDraft = { key: number; group: string; items: string };
-type Draft = { services: ServiceDraft[]; techStack: GroupDraft[]; pricing: { intro: string; fallback: string; factors: string } };
+type CaseDraft = {
+  key: number;
+  slug: string;
+  client: string;
+  clientType: string;
+  title: string;
+  problem: string;
+  solution: string;
+  result: string;
+  stack: string;
+  link: string;
+  image: string;
+  imageAlt: string;
+};
+type DemoDraft = { key: number; title: string; description: string; stack: string; link: string };
+type Draft = {
+  services: ServiceDraft[];
+  caseStudies: CaseDraft[];
+  demos: DemoDraft[];
+  techStack: GroupDraft[];
+  pricing: { intro: string; fallback: string; factors: string };
+};
 
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 const commas = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 
-let nextKey = 1;
+// Keys for items added in the browser; start high so they never clash with the index-based keys from toDraft.
+let nextKey = 100_000;
 function toDraft(c: EditableContent): Draft {
+  // Deterministic keys (same on server and client) so hydration matches.
+  let k = 1;
+  const key = () => k++;
   return {
     services: c.services.map((s) => ({
-      key: nextKey++,
+      key: key(),
       id: s.id,
       label: s.label,
       title: s.title,
@@ -37,7 +62,9 @@ function toDraft(c: EditableContent): Draft {
       priceFrom: s.priceFrom,
       timeline: s.timeline,
     })),
-    techStack: c.techStack.map((g) => ({ key: nextKey++, group: g.group, items: g.items.join(', ') })),
+    caseStudies: c.caseStudies.map((x) => ({ ...x, key: key(), stack: x.stack.join(', ') })),
+    demos: c.demos.map((x) => ({ ...x, key: key(), stack: x.stack.join(', ') })),
+    techStack: c.techStack.map((g) => ({ key: key(), group: g.group, items: g.items.join(', ') })),
     pricing: { intro: c.pricing.intro, fallback: c.pricing.fallback, factors: c.pricing.factors.join('\n') },
   };
 }
@@ -54,6 +81,20 @@ function fromDraft(d: Draft): EditableContent {
       priceFrom: s.priceFrom,
       timeline: s.timeline,
     })),
+    caseStudies: d.caseStudies.map((x) => ({
+      slug: x.slug,
+      client: x.client,
+      clientType: x.clientType,
+      title: x.title,
+      problem: x.problem,
+      solution: x.solution,
+      result: x.result,
+      stack: commas(x.stack),
+      link: x.link,
+      image: x.image,
+      imageAlt: x.imageAlt,
+    })),
+    demos: d.demos.map((x) => ({ title: x.title, description: x.description, stack: commas(x.stack), link: x.link })),
     techStack: d.techStack.map((g) => ({ group: g.group, items: commas(g.items) })),
     pricing: { intro: d.pricing.intro, fallback: d.pricing.fallback, factors: lines(d.pricing.factors) },
   };
@@ -119,14 +160,147 @@ function SectionCard({
   );
 }
 
+/** Up / Down / Remove buttons for one item in a list. */
+function ItemControls({
+  index,
+  count,
+  name,
+  onMove,
+  onRemove,
+  minCount = 0,
+}: {
+  index: number;
+  count: number;
+  name: string;
+  onMove: (dir: -1 | 1) => void;
+  onRemove: () => void;
+  minCount?: number;
+}) {
+  return (
+    <div className="flex gap-2">
+      <button type="button" className={smallBtn} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${name} up`}>
+        ↑ Up
+      </button>
+      <button type="button" className={smallBtn} disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${name} down`}>
+        ↓ Down
+      </button>
+      <button
+        type="button"
+        className={`${smallBtn} hover:!border-red hover:!text-red-hover`}
+        disabled={count <= minCount}
+        onClick={() => {
+          if (window.confirm(`Remove ${name}?`)) onRemove();
+        }}
+      >
+        Remove
+      </button>
+    </div>
+  );
+}
+
+/** Screenshot for a case study: upload a file (stored in MySQL), paste an https URL, or remove it. */
+function ImagePicker({
+  id,
+  value,
+  alt,
+  previews,
+  onChange,
+  onAltChange,
+}: {
+  id: string;
+  value: string;
+  alt: string;
+  previews: Record<string, string>;
+  onChange: (v: string) => void;
+  onAltChange: (v: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const stored = value.startsWith('builtin:') || value.startsWith('/media/');
+  const preview = value.startsWith('builtin:') ? previews[value] : /^(\/media\/|https:\/\/.+\..+)/.test(value) ? value : null;
+
+  async function upload(file: File) {
+    setError(null);
+    if (file.size > 3 * 1024 * 1024) return setError('Image is larger than 3 MB. Resize or compress it first.');
+    setBusy(true);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const res = await fetch('/api/admin/media', { method: 'POST', body });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (res.ok && data.url) onChange(data.url);
+      else setError(data.error ?? 'Upload failed.');
+    } catch {
+      setError('Upload failed (network).');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
+      <div className="flex aspect-[16/10] items-center justify-center overflow-hidden border border-line bg-bg">
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt="" className="h-full w-full object-cover object-left-top" />
+        ) : (
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">No screenshot</span>
+        )}
+      </div>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className={`${smallBtn} inline-flex cursor-pointer items-center ${busy ? 'pointer-events-none opacity-40' : ''}`}>
+            {busy ? 'Uploading…' : value ? 'Replace image' : 'Upload image'}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (f) void upload(f);
+              }}
+            />
+          </label>
+          {value ? (
+            <button type="button" className={`${smallBtn} hover:!border-red hover:!text-red-hover`} onClick={() => onChange('')}>
+              Remove image
+            </button>
+          ) : null}
+          <span className="font-mono text-[11px] text-muted">PNG/JPG/WebP, max 3 MB, ideally 16:10</span>
+        </div>
+        {error ? (
+          <p role="alert" className="font-mono text-[12px] text-red-hover">
+            {error}
+          </p>
+        ) : null}
+        <Field id={`${id}-url`} label="Or image URL" hint="https://…">
+          <input
+            id={`${id}-url`}
+            className="field"
+            placeholder="https://example.com/screenshot.png"
+            value={stored ? '' : value}
+            onChange={(e) => onChange(e.target.value.trim())}
+          />
+        </Field>
+        <Field id={`${id}-alt`} label="Image description" hint="for screen readers">
+          <input id={`${id}-alt`} className="field" maxLength={200} value={alt} onChange={(e) => onAltChange(e.target.value)} />
+        </Field>
+      </div>
+    </div>
+  );
+}
+
 export function ContentEditor({
   initial,
   customised,
   canSave,
+  builtinPreviews,
 }: {
   initial: EditableContent;
   customised: Record<ContentSection, boolean>;
   canSave: boolean;
+  builtinPreviews: Record<string, string>;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
@@ -157,6 +331,10 @@ export function ContentEditor({
     setDraft((d) => ({ ...d, services: d.services.map((s, idx) => (idx === i ? { ...s, ...patch } : s)) }));
   const setGroup = (i: number, patch: Partial<GroupDraft>) =>
     setDraft((d) => ({ ...d, techStack: d.techStack.map((g, idx) => (idx === i ? { ...g, ...patch } : g)) }));
+  const setCase = (i: number, patch: Partial<CaseDraft>) =>
+    setDraft((d) => ({ ...d, caseStudies: d.caseStudies.map((c, idx) => (idx === i ? { ...c, ...patch } : c)) }));
+  const setDemo = (i: number, patch: Partial<DemoDraft>) =>
+    setDraft((d) => ({ ...d, demos: d.demos.map((c, idx) => (idx === i ? { ...c, ...patch } : c)) }));
   const setPricing = (patch: Partial<Draft['pricing']>) => setDraft((d) => ({ ...d, pricing: { ...d.pricing, ...patch } }));
 
   function finish(r: ActionResult) {
@@ -269,6 +447,162 @@ export function ContentEditor({
           }
         >
           + Add service
+        </button>
+      </SectionCard>
+
+      {/* ---------------- Client work ---------------- */}
+      <SectionCard
+        title="Client work"
+        intro="Case studies for real clients. Results are only shown when filled in; include a number if you can."
+        customised={customised.caseStudies}
+        onReset={() => reset('caseStudies', 'client work')}
+        busy={pending}
+      >
+        <ol className="mt-5 space-y-5">
+          {draft.caseStudies.map((c, i) => {
+            const p = `case-${c.key}`;
+            return (
+              <li key={c.key} className="panel p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="mono-label text-muted">
+                    Case {String(i + 1).padStart(2, '0')}
+                    {c.client ? ` · ${c.client}` : ''}
+                  </p>
+                  <ItemControls
+                    index={i}
+                    count={draft.caseStudies.length}
+                    name={`“${c.client || `case ${i + 1}`}”`}
+                    onMove={(dir) => setDraft((d) => ({ ...d, caseStudies: move(d.caseStudies, i, dir) }))}
+                    onRemove={() => setDraft((d) => ({ ...d, caseStudies: d.caseStudies.filter((_, idx) => idx !== i) }))}
+                  />
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <Field id={`${p}-client`} label="Client" hint="required">
+                    <input id={`${p}-client`} className="field" required maxLength={120} value={c.client} onChange={(e) => setCase(i, { client: e.target.value })} />
+                  </Field>
+                  <Field id={`${p}-type`} label="Client type" hint="e.g. Fitness studio">
+                    <input id={`${p}-type`} className="field" maxLength={60} value={c.clientType} onChange={(e) => setCase(i, { clientType: e.target.value })} />
+                  </Field>
+                </div>
+                <div className="mt-4">
+                  <Field id={`${p}-title`} label="Headline" hint="required">
+                    <input id={`${p}-title`} className="field" required maxLength={200} value={c.title} onChange={(e) => setCase(i, { title: e.target.value })} />
+                  </Field>
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <Field id={`${p}-problem`} label="Problem">
+                    <textarea id={`${p}-problem`} className="field resize-y" rows={4} maxLength={1000} value={c.problem} onChange={(e) => setCase(i, { problem: e.target.value })} />
+                  </Field>
+                  <Field id={`${p}-solution`} label="Solution">
+                    <textarea id={`${p}-solution`} className="field resize-y" rows={4} maxLength={1000} value={c.solution} onChange={(e) => setCase(i, { solution: e.target.value })} />
+                  </Field>
+                </div>
+                <div className="mt-4">
+                  <Field id={`${p}-result`} label="Result" hint="optional, with a number">
+                    <input
+                      id={`${p}-result`}
+                      className="field"
+                      maxLength={200}
+                      placeholder="e.g. Mobile load time 4.1s → 1.3s"
+                      value={c.result}
+                      onChange={(e) => setCase(i, { result: e.target.value })}
+                    />
+                  </Field>
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <Field id={`${p}-stack`} label="Tech stack" hint="comma separated">
+                    <input id={`${p}-stack`} className="field" placeholder="React, Next.js, Vercel" value={c.stack} onChange={(e) => setCase(i, { stack: e.target.value })} />
+                  </Field>
+                  <Field id={`${p}-link`} label="Live site" hint="optional">
+                    <input id={`${p}-link`} className="field" type="url" placeholder="https://…" value={c.link} onChange={(e) => setCase(i, { link: e.target.value })} />
+                  </Field>
+                </div>
+                <div className="mt-5">
+                  <p className={labelCls}>Screenshot</p>
+                  <ImagePicker
+                    id={p}
+                    value={c.image}
+                    alt={c.imageAlt}
+                    previews={builtinPreviews}
+                    onChange={(v) => setCase(i, { image: v })}
+                    onAltChange={(v) => setCase(i, { imageAlt: v })}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <button
+          type="button"
+          className={`${smallBtn} mt-4`}
+          disabled={draft.caseStudies.length >= 20}
+          onClick={() =>
+            setDraft((d) => ({
+              ...d,
+              caseStudies: [
+                ...d.caseStudies,
+                { key: nextKey++, slug: '', client: '', clientType: '', title: '', problem: '', solution: '', result: '', stack: '', link: '', image: '', imageAlt: '' },
+              ],
+            }))
+          }
+        >
+          + Add client project
+        </button>
+      </SectionCard>
+
+      {/* ---------------- Demos ---------------- */}
+      <SectionCard
+        title="Demos"
+        intro="Side builds, shown with a DEMO badge (never as client work). A demo without a link is hidden on the site."
+        customised={customised.demos}
+        onReset={() => reset('demos', 'demos')}
+        busy={pending}
+      >
+        <ol className="mt-5 space-y-4">
+          {draft.demos.map((x, i) => {
+            const p = `demo-${x.key}`;
+            return (
+              <li key={x.key} className="panel p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="mono-label text-muted">
+                    Demo {String(i + 1).padStart(2, '0')}
+                    {!x.link.trim() ? <span className="ml-2 text-red-hover">hidden: no link</span> : null}
+                  </p>
+                  <ItemControls
+                    index={i}
+                    count={draft.demos.length}
+                    name={`“${x.title || `demo ${i + 1}`}”`}
+                    onMove={(dir) => setDraft((d) => ({ ...d, demos: move(d.demos, i, dir) }))}
+                    onRemove={() => setDraft((d) => ({ ...d, demos: d.demos.filter((_, idx) => idx !== i) }))}
+                  />
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <Field id={`${p}-title`} label="Title" hint="required">
+                    <input id={`${p}-title`} className="field" required maxLength={120} value={x.title} onChange={(e) => setDemo(i, { title: e.target.value })} />
+                  </Field>
+                  <Field id={`${p}-link`} label="Link">
+                    <input id={`${p}-link`} className="field" type="url" placeholder="https://…" value={x.link} onChange={(e) => setDemo(i, { link: e.target.value })} />
+                  </Field>
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-[2fr_1fr]">
+                  <Field id={`${p}-desc`} label="Description">
+                    <input id={`${p}-desc`} className="field" maxLength={400} value={x.description} onChange={(e) => setDemo(i, { description: e.target.value })} />
+                  </Field>
+                  <Field id={`${p}-stack`} label="Tech stack" hint="comma separated">
+                    <input id={`${p}-stack`} className="field" value={x.stack} onChange={(e) => setDemo(i, { stack: e.target.value })} />
+                  </Field>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <button
+          type="button"
+          className={`${smallBtn} mt-4`}
+          disabled={draft.demos.length >= 30}
+          onClick={() => setDraft((d) => ({ ...d, demos: [...d.demos, { key: nextKey++, title: '', description: '', stack: '', link: '' }] }))}
+        >
+          + Add demo
         </button>
       </SectionCard>
 

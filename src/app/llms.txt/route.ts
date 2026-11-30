@@ -39,20 +39,20 @@ export async function GET() {
     out.push(`[Details](${url}/#service-${s.id})`);
   }
 
-  out.push('', '## Case studies (client work)');
-  for (const c of site.caseStudies) {
-    out.push('', `### ${c.client}: ${c.title}`, `Client type: ${c.clientType}`);
-    out.push(`Problem: ${c.problem}`, `Solution: ${c.solution}`);
+  if (content.caseStudies.length) out.push('', '## Case studies (client work)');
+  for (const c of content.caseStudies) {
+    out.push('', `### ${c.client}: ${c.title}`, line('Client type', c.clientType));
+    out.push(line('Problem', c.problem), line('Solution', c.solution));
     out.push(line('Result', c.result));
     const stack = c.stack.filter(isFilled);
     if (stack.length) out.push(`Stack: ${stack.join(', ')}`);
     if (c.link) out.push(`[Live site](${c.link})`);
   }
 
-  const demos = site.demos.filter((d) => isFilled(d.link));
+  const demos = content.demos.filter((d) => isFilled(d.link));
   if (demos.length) {
     out.push('', '## Demos (not client work)');
-    for (const d of demos) out.push(`- [${d.title}](${d.link}): ${d.description}`);
+    for (const d of demos) out.push(`- [${d.title}](${d.link})${d.description ? `: ${d.description}` : ''}`);
   }
 
   out.push('', '## How we work');

@@ -54,6 +54,15 @@ CREATE TABLE IF NOT EXISTS site_content (
   PRIMARY KEY (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Images uploaded in /admin/content (case-study screenshots). Served at /media/<id>.
+CREATE TABLE IF NOT EXISTS media (
+  id          VARCHAR(64)  NOT NULL,
+  created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  mime        VARCHAR(40)  NOT NULL,
+  bytes       MEDIUMBLOB   NOT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Retention (suggested): delete analytics older than 13 months, e.g. monthly in phpMyAdmin:
 --   DELETE FROM page_views WHERE created_at < UTC_TIMESTAMP() - INTERVAL 13 MONTH;
 --   DELETE FROM events     WHERE created_at < UTC_TIMESTAMP() - INTERVAL 13 MONTH;
