@@ -92,7 +92,7 @@ export const site = {
   },
 
   hero: {
-    eyebrow: 'Development studio for SaaS, e-commerce and local businesses',
+    eyebrow: 'SaaS · E-commerce · Local & SAP B1',
     headline: 'More features shipped. Faster stores. More calls from your website.',
     subheadline:
       'CodeByMamoon ships React/Next.js and Node features for SaaS teams, speeds up online stores, and builds websites and SAP Business One workflows for local businesses.',
@@ -205,7 +205,7 @@ export const site = {
       niche: 'local',
       // DRAFT: written from your project notes and the live site. Check the wording is accurate.
       problem:
-        'The club’s classes, events, achievements and skate shoe sales were spread across social media, with no single place for parents and skaters to find them.',
+        'The club needed one place where parents and skaters could find its classes, events, achievements and skate shoe sales, and get in touch.',
       solution:
         'A responsive, mobile-first site with sections for classes, events, shoe sales and contact, deployed on Vercel for fast global hosting.',
       result: 'TODO: a number, e.g. "class sign-up enquiries up X%"',
@@ -311,7 +311,7 @@ export const site = {
   about: {
     // DRAFT: review and make it yours.
     paragraphs: [
-      'I’m Muhammad Mamoon, founder of CodeByMamoon. I build web apps in React, Next.js and Node, and I also work as an SAP Business One consultant, writing Crystal Reports and automating workflows. That combination is rare, and it means I can help with both the website your customers see and the system your team runs on.',
+      'I’m Muhammad Mamoon, founder of CodeByMamoon. I build web apps in React, Next.js and Node, and I also work as an SAP Business One consultant, writing Crystal Reports and automating workflows. That means I can help with both the website your customers see and the system your team runs on.',
       'I keep the studio small on purpose. You talk directly to the person writing the code, you get a fixed quote before anything starts, and you see progress every week.',
     ],
     photo: { src: imgFounder, alt: 'Muhammad Mamoon, founder of CodeByMamoon' },
