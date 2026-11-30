@@ -157,7 +157,11 @@ export function CaseStudies() {
                   <Badge tone="demo">Demo</Badge>
                 </div>
                 <p className="mt-2 text-[15px] text-soft">{d.description}</p>
-                <p className="mt-3 font-mono text-[12px] text-muted">{d.stack.join(' · ')}</p>
+                {d.stack.some(isFilled) ? (
+                  <p className="mt-3 font-mono text-[12px] text-muted">{d.stack.filter(isFilled).join(' · ')}</p>
+                ) : (
+                  d.stack.map((t, idx) => <TodoNote key={idx} text={t} />)
+                )}
                 <a
                   href={d.link}
                   target="_blank"

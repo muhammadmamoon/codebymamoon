@@ -254,6 +254,20 @@ export const site = {
       isDemo: true,
     },
     {
+      title: 'ELITRAX travel & visa consultancy',
+      description: 'Website for a Karachi travel, Umrah and visa consultancy, with a detailed client intake form for consultation requests.',
+      stack: ['TODO: ELITRAX tech stack'],
+      link: 'https://lightpink-jay-972566.hostingersite.com/contact',
+      isDemo: true,
+    },
+    {
+      title: 'Damdaar Tea store',
+      description: 'One-page shop for a Pakistani tea brand: product blends, WhatsApp ordering, and shipping, cash-on-delivery and returns policies.',
+      stack: ['TODO: Damdaar Tea tech stack'],
+      link: 'https://damdaar-tea.com/',
+      isDemo: true,
+    },
+    {
       title: 'Sports club admin panel',
       description: 'Dashboard for student records, slot bookings, revenue and defaulters, with charts.',
       stack: ['Next.js', 'React'],
