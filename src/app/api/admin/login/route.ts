@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
-import { SESSION_COOKIE, SESSION_MAX_AGE, checkPassword, createSessionToken } from '@/lib/auth';
+import { SESSION_COOKIE, SESSION_MAX_AGE, checkCredentials, createSessionToken } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
-  const password = typeof form?.get('password') === 'string' ? String(form?.get('password')) : '';
+  const field = (k: string) => (typeof form?.get(k) === 'string' ? String(form?.get(k)) : '');
 
-  if (!(await checkPassword(password))) {
+  if (!(await checkCredentials(field('email'), field('password')))) {
     await new Promise((r) => setTimeout(r, 700)); // slow down guessing
     return NextResponse.redirect(new URL('/admin/login?error=1', request.url), 303);
   }

@@ -37,7 +37,7 @@ Submissions land in the `contact_submissions` table. Without credentials the for
 
 `/admin` shows visitors, page views, top pages, referrers, UTM campaigns, countries, devices, browsers, Book-a-call clicks and the latest contact messages (7 / 30 / 90 days).
 
-- Set `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` (32+ random characters) — see `.env.example`. Without them the login page shows setup instructions.
+- Login: the admin email and a salted PBKDF2 hash of the password are set in `src/lib/auth.ts` (the comment there shows how to change the password). Set `ADMIN_SESSION_SECRET` (32+ random characters) in `.env` and Vercel; without it the login page shows setup instructions.
 - Tracking is first-party and cookieless (`src/lib/analytics.ts`): a daily-rotating hashed visitor ID, no IP addresses stored; bots, Do-Not-Track and GPC are skipped. Country comes from Vercel's `x-vercel-ip-country` header.
 - Tables: `page_views` and `events` in `db/schema.sql` (re-run it — it is idempotent).
 - Any element with `data-track="name"` reports a click event.

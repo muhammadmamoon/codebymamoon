@@ -1,7 +1,14 @@
 /**
  * Admin session: a signed, expiring cookie. Uses Web Crypto only, so it runs in middleware (edge) and in Node.
- * Env: ADMIN_PASSWORD (the login password) and ADMIN_SESSION_SECRET (≥ 32 random chars, signs the cookie).
+ * Login: the hard-coded admin email below + a password checked against a salted PBKDF2 hash (the password itself
+ * is never stored in the code). Env: ADMIN_SESSION_SECRET (≥ 32 random chars, signs the cookie) is still required.
+ * To change the password, generate a new salt/hash:
+ *   node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');console.log(s,c.pbkdf2Sync('NEW_PASSWORD',Buffer.from(s,'hex'),210000,32,'sha256').toString('hex'))"
  */
+export const ADMIN_EMAIL = 'muhammadmamoon771@gmail.com';
+const PW_SALT = 'de34d49f93c80742a3da5cdab9fb1d03';
+const PW_HASH = '09fa0041f5d1fb1645c21dcfb04920fb18d48dc5c21e3a798282b517e26a5fc6';
+const PW_ITERATIONS = 210_000;
 export const SESSION_COOKIE = 'cbm_admin';
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
@@ -19,7 +26,7 @@ function secret() {
 }
 
 export function adminConfigured() {
-  return Boolean(secret() && process.env.ADMIN_PASSWORD);
+  return Boolean(secret());
 }
 
 async function sign(data: string) {
@@ -50,10 +57,20 @@ export async function verifySessionToken(token: string | undefined | null) {
   return safeEqual(sig, await sign(`admin.${exp}`));
 }
 
-/** Compares a submitted password with ADMIN_PASSWORD via HMAC digests (constant time, length-independent). */
-export async function checkPassword(input: string) {
-  const expected = process.env.ADMIN_PASSWORD;
-  if (!expected || !secret()) return false;
-  const [a, b] = await Promise.all([sign(`pw.${input}`), sign(`pw.${expected}`)]);
-  return safeEqual(a, b);
+function hex(buf: ArrayBuffer) {
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function pbkdf2(password: string) {
+  const salt = new Uint8Array(PW_SALT.match(/../g)!.map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PW_ITERATIONS }, key, 256));
+}
+
+/** Checks the submitted email + password against the hard-coded admin credentials (constant-time comparisons). */
+export async function checkCredentials(email: string, password: string) {
+  if (!secret()) return false;
+  const emailOk = safeEqual(email.trim().toLowerCase(), ADMIN_EMAIL);
+  const pwOk = safeEqual(await pbkdf2(password), PW_HASH);
+  return emailOk && pwOk;
 }
