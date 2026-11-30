@@ -1,31 +1,36 @@
+import { jsonLd } from '@/lib/seo';
+import { Hero } from '@/components/sections/Hero';
+import { Services } from '@/components/sections/Services';
+import { CaseStudies } from '@/components/sections/CaseStudies';
+import { Process } from '@/components/sections/Process';
+import { Pricing } from '@/components/sections/Pricing';
+import { Testimonials } from '@/components/sections/Testimonials';
+import { TechStack } from '@/components/sections/TechStack';
+import { About } from '@/components/sections/About';
+import { Faq } from '@/components/sections/Faq';
+import { Contact } from '@/components/sections/Contact';
 
-import About from './components/about'
-import Contact from './components/contact'
-import Footer from './components/footer'
-import Hero from './components/hero'
-import Navebar from './components/navebar'
-import Skills from './components/skills'
-import Whatido from './components/whatido'
-import WhatsAppButton from './components/whatsapp'
-import Work from './components/work'
+// Fully static: every section is rendered to HTML at build time from src/content/site.ts.
+export const dynamic = 'force-static';
 
-
-export default function Home() {
+export default function HomePage() {
   return (
-    <div>
-    <main>
-      <Navebar/>
-      <Hero/>
-      <About/>
-      <Whatido/>
-      <Skills/>
-      <Work/>
-      <Contact/>
-    </main>
-    <footer>
-      <Footer/>
-    </footer>
-    <WhatsAppButton />
-    </div>
-  )
+    <>
+      <script
+        type="application/ld+json"
+        // JSON.stringify output is safe here; "<" is escaped to avoid closing the script tag.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd()).replace(/</g, '\\u003c') }}
+      />
+      <Hero />
+      <Services />
+      <CaseStudies />
+      <Process />
+      <Pricing />
+      <Testimonials />
+      <TechStack />
+      <About />
+      <Faq />
+      <Contact />
+    </>
+  );
 }
