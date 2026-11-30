@@ -1,33 +1,71 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@layer components {
-    .inpustyle {
-        @apply outline-[#ff4D41] border-gray-400 border rounded-[5px] px-4 py-2 w-[100%]
-    }
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-[17px] leading-[1.6] text-ink antialiased;
+  }
+  /* Keep anchored section titles clear of the sticky header. */
+  [id] {
+    scroll-margin-top: 5rem;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+  ::selection {
+    @apply bg-accent-soft text-ink;
+  }
 }
 
-@keyframes vibrate {
-    0%, 100% { transform: translate(0); }
-    10% { transform: translate(-2px, 0); }
-    20% { transform: translate(2px, 0); }
-    30% { transform: translate(-2px, 0); }
-    40% { transform: translate(2px, 0); }
-    50% { transform: translate(-2px, 0); }
-    60% { transform: translate(2px, 0); }
-    70% { transform: translate(-2px, 0); }
-    80% { transform: translate(2px, 0); }
-    90% { transform: translate(-2px, 0); }
+@layer components {
+  .link {
+    @apply font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:decoration-accent;
   }
-  
-  .animate-vibrate {
-    animation: vibrate 0.3s ease forwards;
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
   }
-  
-  .scale-110 {
-    transform: scale(1.2);
-    transition: transform 0.3s ease-in-out; /* Smooth transition */
+  .field {
+    @apply block min-h-[44px] w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70
+      focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25;
   }
-  
-  
-  
+}
+
+/* Scroll reveal: content is always in the HTML. The fade only applies once JS has added .js to <html>. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.js [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}

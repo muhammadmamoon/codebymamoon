@@ -1,28 +1,29 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-    content: [
-        "./app/**/*.{js,ts,jsx,tsx}",
-        "./pages/**/*.{js,ts,jsx,tsx}",
-        "./components/**/*.{js,ts,jsx,tsx}",
-
-        // Or if using `src` directory:
-        "./src/**/*.{js,ts,jsx,tsx}",
-    ],
-    theme: {
-        extend: {
-  animation: {
-    vibrate: 'vibrate 0.3s ease-in-out infinite',
-  },
-  keyframes: {
-    vibrate: {
-      '0%, 100%': { transform: 'translateX(0)' },
-      '20%': { transform: 'translateX(-2px)' },
-      '40%': { transform: 'translateX(2px)' },
-      '60%': { transform: 'translateX(-2px)' },
-      '80%': { transform: 'translateX(2px)' },
+  content: ['./src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        paper: '#FAF9F6',
+        surface: '#FFFFFF',
+        ink: '#14161A',
+        muted: '#555B63',
+        line: '#E4E2DC',
+        accent: {
+          DEFAULT: '#0E6B58',
+          hover: '#0A5546',
+          soft: '#E4F1EC',
+          ink: '#0A4A3D',
+        },
+      },
+      fontFamily: {
+        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-text)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
+      maxWidth: {
+        prose: '68ch',
+      },
     },
   },
-},
-    },
-    plugins: [],
-}
+  plugins: [],
+};
