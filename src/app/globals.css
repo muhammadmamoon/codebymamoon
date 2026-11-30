@@ -2,70 +2,513 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Rendering modes, set by an inline script in <head> before first paint (see layout.tsx):
+ *   html[data-fx="full"]  desktop ≥768px, >4 cores, motion allowed → WebGL, GSAP, Lenis, cursor, boot screen
+ *   html[data-fx="lite"]  everything else → poster image, simple fades, no glitch, no cursor, no boot
+ *   no attribute          no JS → plain, fully readable page
+ */
+
 @layer base {
   html {
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
   }
   body {
-    @apply bg-paper font-sans text-[17px] leading-[1.6] text-ink antialiased;
+    @apply bg-bg font-sans text-[17px] leading-[1.6] text-fg antialiased;
   }
-  /* Keep anchored section titles clear of the sticky header. */
   [id] {
     scroll-margin-top: 5rem;
   }
   :focus-visible {
-    @apply outline outline-2 outline-offset-2 outline-accent;
+    @apply outline outline-2 outline-offset-2 outline-red;
   }
   ::selection {
-    @apply bg-accent-soft text-ink;
+    background: #ff2d2d;
+    color: #0a0a0b;
   }
 }
 
 @layer components {
-  .link {
-    @apply font-medium text-accent underline decoration-accent/30 underline-offset-4 transition-colors hover:decoration-accent;
+  .mono-label {
+    @apply font-mono text-xs uppercase tracking-[0.18em];
   }
-  .card {
-    @apply rounded-2xl border border-line bg-surface;
+  .link {
+    @apply font-medium text-fg underline decoration-red/60 underline-offset-4 transition-colors hover:text-red-hover hover:decoration-red;
+  }
+  .panel {
+    @apply relative border border-line bg-surface;
+  }
+  /* Corner brackets: four 12px L-shapes drawn with background gradients. */
+  .brackets {
+    --b: rgba(237, 237, 237, 0.55);
+    background-image: linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+      linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+      linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b)),
+      linear-gradient(var(--b), var(--b)), linear-gradient(var(--b), var(--b));
+    background-repeat: no-repeat;
+    background-size: 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px;
+    background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  }
+  .brackets-red {
+    --b: rgba(255, 45, 45, 0.9);
   }
   .field {
-    @apply block min-h-[44px] w-full rounded-lg border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70
-      focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25;
+    @apply block min-h-[44px] w-full border border-line bg-bg px-3.5 py-2.5 font-mono text-[15px] text-fg placeholder:text-muted
+      focus:border-red focus:outline-none focus:ring-1 focus:ring-red;
+  }
+  .grid-lines {
+    background-image: linear-gradient(to right, rgba(38, 38, 44, 0.55) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(38, 38, 44, 0.55) 1px, transparent 1px);
+    background-size: 64px 64px;
   }
 }
 
-/* Scroll reveal: content is always in the HTML. The fade only applies once JS has added .js to <html>. */
-.js [data-reveal] {
+/* ---------- Global texture: grain + scanlines (very low opacity, decorative) ---------- */
+.noise::before,
+.noise::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 70;
+}
+.noise::before {
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.noise::after {
+  opacity: 0.035;
+  background: repeating-linear-gradient(to bottom, #fff 0 1px, transparent 1px 3px);
+}
+
+/* ---------- Boot preloader (pure CSS, ≤1.2s, only when html[data-boot]) ---------- */
+#boot {
+  display: none;
+}
+html[data-boot] #boot {
+  display: flex;
+  animation: boot-out 0.28s steps(4, end) 1.05s forwards;
+}
+html[data-boot] body {
+  overflow: hidden;
+}
+#boot .boot-line {
   opacity: 0;
-  transform: translateY(14px);
+  animation: boot-line 0.01s linear forwards;
+  animation-delay: calc(var(--i) * 0.16s + 0.05s);
+}
+@property --pct {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+#boot .boot-pct {
+  counter-reset: pct var(--pct);
+  animation: boot-pct 0.95s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+}
+#boot .boot-pct::after {
+  content: counter(pct) '%';
+}
+#boot .boot-bar {
+  transform-origin: left;
+  animation: boot-bar 0.95s cubic-bezier(0.215, 0.61, 0.355, 1) forwards;
+}
+@keyframes boot-line {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes boot-pct {
+  to {
+    --pct: 100;
+  }
+}
+@keyframes boot-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* Glitch wipe: four horizontal slices clip away in steps. */
+@keyframes boot-out {
+  0% {
+    clip-path: inset(0 0 0 0);
+  }
+  33% {
+    clip-path: polygon(0 0, 100% 0, 100% 22%, 0 22%, 0 40%, 100% 40%, 100% 64%, 0 64%, 0 82%, 100% 82%, 100% 100%, 0 100%);
+    transform: translateX(-6px);
+  }
+  66% {
+    clip-path: polygon(0 10%, 100% 10%, 100% 18%, 0 18%, 0 55%, 100% 55%, 100% 60%, 0 60%);
+    transform: translateX(8px);
+  }
+  100% {
+    clip-path: inset(50% 0 50% 0);
+    visibility: hidden;
+  }
+}
+
+/* ---------- Glitch heading (one 220ms burst when the heading enters; full mode only) ---------- */
+.glitch {
+  position: relative;
+}
+.glitch.is-glitching::before,
+.glitch.is-glitching::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.glitch.is-glitching::before {
+  color: #ff2d2d;
+  animation: glitch-a 0.22s steps(3, end) 1 forwards;
+  mix-blend-mode: screen;
+}
+.glitch.is-glitching::after {
+  color: #4de1ff;
+  animation: glitch-b 0.22s steps(3, end) 1 forwards;
+  mix-blend-mode: screen;
+}
+@keyframes glitch-a {
+  0% {
+    transform: translate(-3px, 0);
+    clip-path: inset(10% 0 55% 0);
+  }
+  50% {
+    transform: translate(4px, 0);
+    clip-path: inset(60% 0 8% 0);
+  }
+  100% {
+    transform: none;
+    clip-path: inset(50% 0 50% 0);
+    opacity: 0;
+  }
+}
+@keyframes glitch-b {
+  0% {
+    transform: translate(3px, 0);
+    clip-path: inset(40% 0 30% 0);
+  }
+  50% {
+    transform: translate(-4px, 0);
+    clip-path: inset(5% 0 75% 0);
+  }
+  100% {
+    transform: none;
+    clip-path: inset(50% 0 50% 0);
+    opacity: 0;
+  }
+}
+
+/* ---------- Service panels: red scan-line sweep on hover ---------- */
+.scan {
+  overflow: hidden;
+}
+.scan::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgba(255, 45, 45, 0.12) 70%, rgba(255, 45, 45, 0.55) 98%, transparent);
+  opacity: 0;
+}
+.scan:hover::after {
+  opacity: 1;
+  animation: scan-sweep 0.9s cubic-bezier(0.215, 0.61, 0.355, 1) 1 forwards;
+}
+@keyframes scan-sweep {
+  from {
+    top: -30%;
+  }
+  to {
+    top: 110%;
+  }
+}
+
+/* ---------- Case-study image hover: RGB split + slice jitter ---------- */
+.rgb-split {
+  position: relative;
+  overflow: hidden;
+}
+.rgb-split::before,
+.rgb-split::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--img);
+  background-size: cover;
+  background-position: left top;
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.rgb-split::before {
+  filter: url(#fx-red);
+}
+.rgb-split::after {
+  filter: url(#fx-cyan);
+}
+.rgb-split:hover::before,
+.rgb-split:focus-within::before {
+  opacity: 0.85;
+  animation: split-a 0.45s steps(3, end) 1 forwards;
+}
+.rgb-split:hover::after,
+.rgb-split:focus-within::after {
+  opacity: 0.85;
+  animation: split-b 0.45s steps(3, end) 1 forwards;
+}
+@keyframes split-a {
+  0% {
+    transform: translate(-8px, 0);
+    clip-path: inset(0 0 60% 0);
+  }
+  60% {
+    transform: translate(5px, 0);
+    clip-path: inset(30% 0 20% 0);
+  }
+  100% {
+    transform: translate(-2px, 0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes split-b {
+  0% {
+    transform: translate(8px, 0);
+    clip-path: inset(50% 0 0 0);
+  }
+  60% {
+    transform: translate(-5px, 0);
+    clip-path: inset(10% 0 55% 0);
+  }
+  100% {
+    transform: translate(2px, 0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---------- Pricing: monitor power-on (once; 2 flickers inside 450ms) ---------- */
+.power-on {
+  animation: power-on 0.45s linear 1 both;
+}
+@keyframes power-on {
+  0% {
+    opacity: 0;
+    filter: brightness(2.2);
+    transform: scaleY(0.02);
+  }
+  25% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  40% {
+    opacity: 0.35;
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(1.4);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* ---------- Stack marquee ---------- */
+.marquee {
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 38s linear infinite;
+}
+.marquee-track.reverse {
+  animation-direction: reverse;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- About photo: duotone + scanlines ---------- */
+.duotone {
+  position: relative;
+  background: #ff2d2d;
+}
+.duotone img {
+  filter: grayscale(1) contrast(1.15) brightness(0.95);
+  mix-blend-mode: multiply;
+}
+.duotone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(10, 10, 11, 0.35) 0 1px, transparent 1px 3px);
+}
+
+/* ---------- Contact CTA: single red pulse ---------- */
+.pulse-once {
+  animation: pulse-once 1.1s cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+@keyframes pulse-once {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 45, 45, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 22px rgba(255, 45, 45, 0);
+  }
+}
+.caret::after {
+  content: '▌';
+  margin-left: 2px;
+  color: #ff2d2d;
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Custom cursor (full mode + fine pointer only; created by JS) ---------- */
+html.has-cursor,
+html.has-cursor a,
+html.has-cursor button,
+html.has-cursor summary {
+  cursor: none;
+}
+html.has-cursor input,
+html.has-cursor textarea {
+  cursor: text;
+}
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 90;
+  border-radius: 999px;
+}
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: #ededed;
+}
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1px solid rgba(237, 237, 237, 0.45);
+  transition: width 0.25s cubic-bezier(0.215, 0.61, 0.355, 1), height 0.25s, margin 0.25s, border-color 0.25s, background-color 0.25s;
+}
+.cursor-ring.is-active {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-color: #ff2d2d;
+  background: rgba(255, 45, 45, 0.08);
+}
+
+/* ---------- Pinned horizontal case studies (class added by JS in full mode, ≥1024px) ---------- */
+.hscroll-on .hscroll-track {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  width: max-content;
+}
+.hscroll-on .hscroll-card {
+  width: min(78vw, 980px);
+  flex: none;
+}
+
+/* ---------- Lite-mode reveal (IntersectionObserver fade) ---------- */
+html[data-fx='lite'] [data-reveal] {
+  opacity: 0;
+  transform: translateY(12px);
   transition: opacity 0.6s ease, transform 0.6s ease;
 }
-.js [data-reveal].is-visible {
+html[data-fx='lite'] [data-reveal].is-visible {
   opacity: 1;
   transform: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .js [data-reveal] {
+/*
+ * Full mode: hidden until the GSAP chunk boots (html.fx-ready), then GSAP owns them with inline styles.
+ * Failsafe: if the chunk never arrives, everything shows after 2.5s.
+ */
+html[data-fx='full']:not(.fx-ready) [data-reveal] {
+  opacity: 0;
+  animation: reveal-failsafe 0.3s ease 2.5s forwards;
+}
+@keyframes reveal-failsafe {
+  to {
     opacity: 1;
-    transform: none;
-    transition: none;
+  }
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ---------- Reduced motion: everything static and visible ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-fx] [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+  .marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+  }
+  .marquee-track [aria-hidden='true'] {
+    display: none;
+  }
+  .marquee {
+    mask-image: none;
   }
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
 @media print {
-  .js [data-reveal] {
-    opacity: 1;
-    transform: none;
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .noise::before,
+  .noise::after,
+  #boot {
+    display: none !important;
   }
 }

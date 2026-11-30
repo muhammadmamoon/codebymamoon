@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import { site } from '@/content/site';
-import { Header } from '@/components/sections/Header';
-import { Footer } from '@/components/sections/Footer';
-import { Reveal } from '@/components/Reveal';
 import './globals.css';
 
-const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
+const display = Space_Grotesk({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-display', display: 'swap' });
 const text = Inter({ subsets: ['latin'], variable: '--font-text', display: 'swap' });
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -35,30 +33,34 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FAF9F6',
+  themeColor: '#0A0A0B',
+  colorScheme: 'dark',
   width: 'device-width',
   initialScale: 1,
 };
 
+/**
+ * Runs before first paint. Picks the rendering mode so CSS can style the right experience with no flash:
+ *   full = width ≥ 768, > 4 CPU cores, no reduced-motion   →  WebGL, GSAP, Lenis, cursor, boot screen
+ *   lite = everything else                                    →  poster + simple fades
+ * `?fx=full|lite` overrides it (for testing). The boot screen shows once per session on the home page.
+ */
+const modeScript = `(function(){try{var d=document.documentElement;d.classList.add('js');
+var q=new URLSearchParams(location.search).get('fx');
+var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var full=!rm&&innerWidth>=768&&(navigator.hardwareConcurrency||8)>4;
+if(q==='full'||q==='lite')full=q==='full';
+d.setAttribute('data-fx',full?'full':'lite');
+if(full&&location.pathname==='/'&&q!=='full'&&!sessionStorage.getItem('cbm_boot')){sessionStorage.setItem('cbm_boot','1');d.setAttribute('data-boot','');setTimeout(function(){d.removeAttribute('data-boot')},1400);}
+}catch(e){}})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`}>
+    <html lang="en" className={`${display.variable} ${text.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
-        {/* Enables the scroll-reveal styles only when JS runs, so content is never hidden without it. */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        <script dangerouslySetInnerHTML={{ __html: modeScript }} />
       </head>
-      <body>
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
-        >
-          Skip to content
-        </a>
-        <Header />
-        <main id="main">{children}</main>
-        <Footer />
-        <Reveal />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

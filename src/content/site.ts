@@ -91,6 +91,34 @@ export const site = {
       'CodeByMamoon is a small dev studio run by Muhammad Mamoon. React/Next.js and Node capacity for SaaS teams, faster online stores, and mobile-first websites and SAP Business One work for local businesses.',
   },
 
+  /**
+   * "System" strings for the cyberpunk UI layer. Decorative overlays are aria-hidden and never carry facts;
+   * `status` is real and shown in the footer, so keep it accurate.
+   */
+  system: {
+    status: 'ACCEPTING PROJECTS',
+    bootLines: [
+      'CBM/OS v2.6 — cold boot',
+      'mount /services ........ ok',
+      'mount /case-studies .... ok',
+      'link calendly/30min .... ok',
+      'handshake: hello, visitor',
+    ],
+    heroOverlays: ['SYS.01 // RENDER WEBGL', 'NODE // KHI-PK · UTC+5', 'MODE // BUILD · SHIP · SUPPORT'],
+    sectionCodes: {
+      services: 'SYS.02',
+      'case-studies': 'SYS.03',
+      process: 'SYS.04',
+      pricing: 'SYS.05',
+      testimonials: 'SYS.06',
+      stack: 'SYS.07',
+      about: 'SYS.08',
+      faq: 'SYS.09',
+      contact: 'SYS.10',
+    } as Record<string, string>,
+    contactCommand: 'book_call --duration 30m',
+  },
+
   hero: {
     eyebrow: 'SaaS · E-commerce · Local & SAP B1',
     headline: 'More features shipped. Faster stores. More calls from your website.',
