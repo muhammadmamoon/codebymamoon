@@ -14,15 +14,15 @@ export function GET() {
     '',
     `> ${site.seo.description}`,
     '',
-    `- Website: ${url}`,
+    `- [Website](${url})`,
     `- Founder: ${brand.founder} (${brand.role})`,
     `- Location: ${brand.location}, ${brand.timezone}`,
     line('- Working hours', brand.workingHours),
-    `- Book a 30-min call: ${brand.bookingUrl}`,
-    `- Email: ${brand.email}`,
-    `- WhatsApp: ${brand.whatsapp.display}`,
-    `- GitHub: ${brand.socials.github}`,
-    `- LinkedIn: ${brand.socials.linkedin}`,
+    `- [Book a 30-min call](${brand.bookingUrl})`,
+    `- [Email ${brand.email}](mailto:${brand.email})`,
+    `- [WhatsApp ${brand.whatsapp.display}](${brand.whatsapp.url})`,
+    `- [GitHub](${brand.socials.github})`,
+    `- [LinkedIn](${brand.socials.linkedin})`,
     '',
     '## Services',
   ];
@@ -33,7 +33,7 @@ export function GET() {
     out.push(`Deliverables: ${s.deliverables.join('; ')}.`);
     out.push(isFilled(s.priceFrom) ? `Projects from: ${s.priceFrom}` : `Price: ${site.pricing.fallback}`);
     out.push(line('Typical timeline', s.timeline));
-    out.push(`Details: ${url}/#service-${s.id}`);
+    out.push(`[Details](${url}/#service-${s.id})`);
   }
 
   out.push('', '## Case studies (client work)');
@@ -43,13 +43,13 @@ export function GET() {
     out.push(line('Result', c.result));
     const stack = c.stack.filter(isFilled);
     if (stack.length) out.push(`Stack: ${stack.join(', ')}`);
-    if (c.link) out.push(`Live site: ${c.link}`);
+    if (c.link) out.push(`[Live site](${c.link})`);
   }
 
   const demos = site.demos.filter((d) => isFilled(d.link));
   if (demos.length) {
     out.push('', '## Demos (not client work)');
-    for (const d of demos) out.push(`- ${d.title}: ${d.description} ${d.link}`);
+    for (const d of demos) out.push(`- [${d.title}](${d.link}): ${d.description}`);
   }
 
   out.push('', '## How we work');
@@ -58,7 +58,7 @@ export function GET() {
   out.push('', '## FAQ');
   for (const f of site.faq) if (isFilled(f.a)) out.push('', `Q: ${f.q}`, `A: ${f.a}`);
 
-  out.push('', `Privacy: ${url}/privacy`, '');
+  out.push('', `[Privacy notice](${url}/privacy)`, '');
 
   const body = out.filter((l): l is string => l !== null).join('\n');
   return new Response(body, {

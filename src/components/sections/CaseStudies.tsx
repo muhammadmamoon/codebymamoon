@@ -57,11 +57,15 @@ export function CaseStudies() {
               data-reveal
               className="hscroll-card panel brackets grid overflow-hidden lg:grid-cols-[1.05fr_1fr]"
             >
-              <div className="relative flex items-center border-b border-line bg-bg p-4 sm:p-6 lg:border-b-0 lg:border-r">
+              <div className="relative flex flex-col justify-center gap-3 border-b border-line bg-bg p-4 sm:p-6 lg:border-b-0 lg:border-r">
+                <span aria-hidden className="mono-label text-muted">
+                  CASE_{String(i + 1).padStart(2, '0')}/{total}
+                </span>
                 {c.image ? (
                   <div
                     className="rgb-split relative aspect-[16/10] w-full border border-line"
-                    style={{ ['--img' as string]: `url(${c.image.src.src})` }}
+                    // Optimised (resized/WebP) copy for the hover effect; only fetched on hover.
+                    style={{ ['--img' as string]: `url(/_next/image?url=${encodeURIComponent(c.image.src.src)}&w=1080&q=70)` }}
                   >
                     <Image
                       src={c.image.src}
@@ -76,9 +80,6 @@ export function CaseStudies() {
                     Screenshot pending
                   </div>
                 )}
-                <span aria-hidden className="mono-label absolute left-6 top-6 bg-bg/80 px-1.5 py-0.5 text-muted sm:left-8 sm:top-8">
-                  CASE_{String(i + 1).padStart(2, '0')}/{total}
-                </span>
               </div>
 
               <div className="flex flex-col p-6 sm:p-8">

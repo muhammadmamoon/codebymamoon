@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { site } from '@/content/site';
+import { isFilled, site } from '@/content/site';
 import { Section } from '@/components/ui/Section';
 import { Filled } from '@/components/ui/Todo';
 
@@ -31,8 +31,9 @@ export function About() {
           </div>
 
           <dl className="mt-10 grid max-w-prose gap-px border border-line bg-line sm:grid-cols-2">
-            {facts.map((f) => (
-              <div key={f.label} className="bg-surface p-4">
+            {facts.map((f, i) => (
+              // Last fact spans both columns while working hours are still a placeholder (keeps the grid even).
+              <div key={f.label} className={`bg-surface p-4 ${i === facts.length - 1 && !isFilled(brand.workingHours) ? 'sm:col-span-2' : ''}`}>
                 <dt className="mono-label text-muted">{f.label}</dt>
                 <dd className="mt-1 text-fg">{f.value}</dd>
               </div>

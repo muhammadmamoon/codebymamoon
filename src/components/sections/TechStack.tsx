@@ -1,10 +1,12 @@
 import { site } from '@/content/site';
 import { Section } from '@/components/ui/Section';
 
-function Row({ items, reverse }: { items: string[]; reverse?: boolean }) {
-  const item = (label: string, hidden?: boolean) => (
+function Row({ items: base, reverse }: { items: string[]; reverse?: boolean }) {
+  // Repeat short rows so one copy is always wider than the viewport (no gap in the loop).
+  const items = Array.from({ length: Math.max(1, Math.ceil(16 / base.length)) }, () => base).flat();
+  const item = (label: string, idx: number, hidden?: boolean) => (
     <li
-      key={(hidden ? 'b-' : 'a-') + label}
+      key={(hidden ? 'b-' : 'a-') + label + idx}
       aria-hidden={hidden || undefined}
       className="mr-3 flex shrink-0 items-center gap-3 border border-line bg-surface px-4 py-3 font-mono text-[13px] uppercase tracking-[0.12em] text-soft transition-colors hover:border-red/50 hover:text-fg"
     >
@@ -16,8 +18,8 @@ function Row({ items, reverse }: { items: string[]; reverse?: boolean }) {
     <div className="marquee overflow-hidden">
       {/* Second copy is aria-hidden: it only exists to make the loop seamless. */}
       <ul className={`marquee-track ${reverse ? 'reverse' : ''}`}>
-        {items.map((l) => item(l))}
-        {items.map((l) => item(l, true))}
+        {items.map((l, i) => item(l, i))}
+        {items.map((l, i) => item(l, i, true))}
       </ul>
     </div>
   );

@@ -61,7 +61,7 @@ export function Hero() {
 
         <ul className="mt-14 grid gap-px border border-line bg-line sm:grid-cols-3">
           {hero.audiences.map((a, i) => (
-            <li key={a.niche} className="bg-bg/85">
+            <li key={a.niche} className="bg-bg">
               <a href={`#service-${a.niche}`} className="group flex h-full flex-col gap-1 p-4 transition-colors hover:bg-surface sm:p-5">
                 <span className="mono-label text-muted">
                   <span aria-hidden>0{i + 1} {'//'} </span>
@@ -74,7 +74,7 @@ export function Hero() {
         </ul>
 
         {/* Decorative data overlays */}
-        <div aria-hidden className="pointer-events-none absolute right-6 top-10 hidden flex-col items-end gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted lg:flex">
+        <div aria-hidden className="pointer-events-none absolute bottom-8 right-10 hidden flex-col items-end gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted xl:flex">
           {system.heroOverlays.map((o) => (
             <span key={o}>{o}</span>
           ))}

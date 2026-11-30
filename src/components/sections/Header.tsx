@@ -7,9 +7,9 @@ import { MobileMenu } from './MobileMenu';
 
 export function Wordmark() {
   return (
-    <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-fg">
+    <span className="whitespace-nowrap font-display text-[17px] font-bold tracking-[-0.02em] text-fg">
       CodeBy<span className="text-red">Mamoon</span>
-      <span className="ml-1 inline-block h-3 w-1.5 translate-y-[1px] bg-red align-baseline" aria-hidden />
+      <span className="ml-1 hidden h-3 w-1.5 translate-y-[1px] bg-red align-baseline sm:inline-block" aria-hidden />
     </span>
   );
 }
@@ -23,7 +23,7 @@ export function Header() {
       className="group/header sticky top-0 z-50 border-b border-transparent transition-[background-color,border-color] duration-300 [&.is-scrolled]:border-line [&.is-scrolled]:bg-bg/90 lg:[&.is-scrolled]:bg-bg/70 lg:[&.is-scrolled]:backdrop-blur-md"
     >
       <Container className="flex h-16 items-center justify-between gap-4">
-        <Link href="/" aria-label={`${site.brand.name}, home`} className="flex min-h-[44px] items-center">
+        <Link href="/" aria-label={`${site.brand.name}, home`} className="flex min-h-[44px] min-w-0 items-center">
           <Wordmark />
         </Link>
 
@@ -44,8 +44,8 @@ export function Header() {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-2">
-          <ButtonLink href={site.brand.bookingUrl} className="!px-3.5 sm:!px-5" ariaLabel="Book a call (opens Calendly in a new tab)" magnetic track="book_call_header">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <ButtonLink href={site.brand.bookingUrl} className="shrink-0 !px-3 !text-[11px] !tracking-[0.06em] sm:!px-5 sm:!text-[12px] sm:!tracking-[0.12em]" ariaLabel="Book a call (opens Calendly in a new tab)" magnetic track="book_call_header">
             Book a call
             <ArrowUpRight className="hidden h-3.5 w-3.5 sm:block" aria-hidden />
           </ButtonLink>
