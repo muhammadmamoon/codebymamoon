@@ -24,7 +24,7 @@ function shift(polys: Poly[], dx: number): Poly[] {
 
 const SYMBOLS: Record<string, Poly[]> = {
   code: [...shift(G.lt, -0.95), ...G.slash, ...shift(G.gt, 0.95)], // </>
-  braces: [...shift(G.lbrace, -0.5), ...shift(G.rbrace, 0.5)], // { }
+  braces: [...shift(G.lbrace, -0.72), ...shift(G.rbrace, 0.72)], // { }
   monogram: G.m, // M
 };
 
@@ -225,8 +225,8 @@ function Scene() {
       <pointLight position={[4.5, 1.5, -3]} intensity={60} distance={18} color="#FF2D2D" />
       <pointLight position={[-3, -2, -4]} intensity={18} distance={14} color="#FF2D2D" />
       <Rig>
-        <Glyph name="code" spec={S([0.4, 0.9, 0.6], 0.95, 0.5, 0, 0.18, [0.1, -0.3, 0])} />
-        <Glyph name="braces" spec={S([-1.9, -1.3, -1.2], 0.85, 0.42, 1.7, 0.24, [0, 0.4, 0])} />
+        <Glyph name="code" spec={S([0.4, 0.9, 0.6], 1.1, 0.5, 0, 0.18, [0.1, -0.3, 0])} />
+        <Glyph name="braces" spec={S([-1.7, -1.2, -0.8], 1.0, 0.42, 1.7, 0.24, [0, 0.15, 0])} />
         <Glyph name="monogram" spec={S([2.3, -0.9, -0.4], 0.8, 0.46, 3.1, 0.2, [0, -0.5, 0.05])} />
         <Polyhedron kind="ico" spec={S([-1.4, 1.6, -2.6], 0.9, 0.3, 0.6, 0.25)} />
         <Polyhedron kind="oct" spec={S([1.7, 2.1, -3.6], 0.65, 0.36, 2.2, 0.2)} />
