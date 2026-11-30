@@ -45,6 +45,15 @@ CREATE TABLE IF NOT EXISTS events (
   KEY idx_ev_name (name, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Content edited in /admin → Content (services, tech stack, pricing). One JSON document per section;
+-- a missing row means "use the default from src/content/site.ts".
+CREATE TABLE IF NOT EXISTS site_content (
+  name        VARCHAR(40)  NOT NULL,
+  data        MEDIUMTEXT   NOT NULL,
+  updated_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Retention (suggested): delete analytics older than 13 months, e.g. monthly in phpMyAdmin:
 --   DELETE FROM page_views WHERE created_at < UTC_TIMESTAMP() - INTERVAL 13 MONTH;
 --   DELETE FROM events     WHERE created_at < UTC_TIMESTAMP() - INTERVAL 13 MONTH;

@@ -1,4 +1,4 @@
-import { site } from '@/content/site';
+import type { StackGroup } from '@/lib/content';
 import { Section } from '@/components/ui/Section';
 
 function Row({ items: base, reverse }: { items: string[]; reverse?: boolean }) {
@@ -25,8 +25,7 @@ function Row({ items: base, reverse }: { items: string[]; reverse?: boolean }) {
   );
 }
 
-export function TechStack() {
-  const groups = site.techStack;
+export function TechStack({ groups }: { groups: StackGroup[] }) {
   const half = Math.ceil(groups.length / 2);
   const rowA = groups.slice(0, half).flatMap((g) => g.items);
   const rowB = groups.slice(half).flatMap((g) => g.items);
@@ -35,8 +34,8 @@ export function TechStack() {
     <Section id="stack" eyebrow="Tech stack" title="Tools I use every week">
       {/* Grouped list: the canonical, readable version (also what crawlers read). */}
       <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-5">
-        {groups.map((g) => (
-          <div key={g.group} data-reveal>
+        {groups.map((g, idx) => (
+          <div key={idx} data-reveal>
             <dt className="mono-label text-muted">
               <span aria-hidden className="text-red">&gt; </span>
               {g.group}
@@ -47,8 +46,8 @@ export function TechStack() {
       </dl>
 
       <div aria-hidden className="mt-14 space-y-3 sm:-mx-6 lg:-mx-10">
-        <Row items={rowA} />
-        <Row items={rowB} reverse />
+        {rowA.length ? <Row items={rowA} /> : null}
+        {rowB.length ? <Row items={rowB} reverse /> : null}
       </div>
     </Section>
   );

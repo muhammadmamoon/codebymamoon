@@ -1,13 +1,16 @@
-import { isFilled, nicheLabel, site } from '@/content/site';
+import { isFilled, site } from '@/content/site';
+import { getContent } from '@/lib/content';
 
 // Static plain-text summary for AI agents and LLM crawlers, generated from src/content/site.ts.
 export const dynamic = 'force-static';
+export const revalidate = 600;
 
 function line(label: string, value: string) {
   return isFilled(value) ? `${label}: ${value}` : null;
 }
 
-export function GET() {
+export async function GET() {
+  const content = await getContent();
   const { brand, url } = site;
   const out: (string | null)[] = [
     `# ${brand.name}`,
@@ -27,11 +30,11 @@ export function GET() {
     '## Services',
   ];
 
-  for (const s of site.services) {
-    out.push('', `### ${s.title} (${nicheLabel[s.id]})`, `For: ${s.forWho}`);
-    out.push(`Outcomes: ${s.outcomes.join('; ')}.`);
-    out.push(`Deliverables: ${s.deliverables.join('; ')}.`);
-    out.push(isFilled(s.priceFrom) ? `Projects from: ${s.priceFrom}` : `Price: ${site.pricing.fallback}`);
+  for (const s of content.services) {
+    out.push('', `### ${s.title}${s.label ? ` (${s.label})` : ''}`, line('For', s.forWho));
+    if (s.outcomes.length) out.push(`Outcomes: ${s.outcomes.join('; ')}.`);
+    if (s.deliverables.length) out.push(`Deliverables: ${s.deliverables.join('; ')}.`);
+    out.push(isFilled(s.priceFrom) ? `Projects from: ${s.priceFrom}` : `Price: ${content.pricing.fallback}`);
     out.push(line('Typical timeline', s.timeline));
     out.push(`[Details](${url}/#service-${s.id})`);
   }

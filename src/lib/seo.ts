@@ -1,4 +1,5 @@
 import { isFilled, site } from '@/content/site';
+import type { EditableContent } from '@/lib/content';
 
 /** Parses "$2,000" / "TODO: …" into a schema.org PriceSpecification, or undefined. */
 function priceSpec(priceFrom: string) {
@@ -8,7 +9,7 @@ function priceSpec(priceFrom: string) {
   return { '@type': 'PriceSpecification', priceCurrency: 'USD', minPrice: Number(m[1]) };
 }
 
-export function jsonLd() {
+export function jsonLd(content: EditableContent) {
   const { brand, url } = site;
   const orgId = `${url}/#organization`;
   const personId = `${url}/#founder`;
@@ -30,10 +31,10 @@ export function jsonLd() {
         areaServed: ['United States', 'United Kingdom', 'Worldwide'],
         address: { '@type': 'PostalAddress', addressLocality: 'Karachi', addressCountry: 'PK' },
         sameAs,
-        makesOffer: site.services.map((s) => ({
+        makesOffer: content.services.map((s) => ({
           '@type': 'Offer',
           name: s.title,
-          description: `${s.forWho} ${s.outcomes.join('. ')}.`,
+          description: [s.forWho, ...s.outcomes].filter(Boolean).join('. ') + '.',
           url: `${url}/#service-${s.id}`,
           ...(priceSpec(s.priceFrom) ? { priceSpecification: priceSpec(s.priceFrom) } : {}),
           itemOffered: { '@type': 'Service', name: s.title, serviceType: s.deliverables.join(', ') },
@@ -54,7 +55,7 @@ export function jsonLd() {
         url: `${url}/#about`,
         email: brand.email,
         homeLocation: { '@type': 'Place', name: brand.location },
-        knowsAbout: site.techStack.flatMap((g) => g.items),
+        knowsAbout: content.techStack.flatMap((g) => g.items),
         sameAs,
       },
       {

@@ -1,11 +1,12 @@
 import { ArrowUpRight } from 'lucide-react';
-import { nicheLabel, site } from '@/content/site';
+import { site } from '@/content/site';
+import type { EditableService, PricingContent } from '@/lib/content';
 import { ButtonLink } from '@/components/ui/Button';
 import { Section } from '@/components/ui/Section';
 import { Filled } from '@/components/ui/Todo';
 
-export function Pricing() {
-  const { pricing, services, brand } = site;
+export function Pricing({ pricing, services }: { pricing: PricingContent; services: EditableService[] }) {
+  const { brand } = site;
   return (
     <Section id="pricing" eyebrow="Pricing" title="Fixed quotes, clear starting points" intro={pricing.intro}>
       <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
@@ -27,8 +28,8 @@ export function Pricing() {
                 <tr key={s.id}>
                   <th scope="row" className="px-5 py-5 align-top font-normal sm:px-6">
                     <span className="mono-label block text-muted">
-                      <span aria-hidden>0{i + 1} {'//'} </span>
-                      {nicheLabel[s.id]}
+                      <span aria-hidden>{String(i + 1).padStart(2, '0')}{s.label ? ' // ' : ''}</span>
+                      {s.label}
                     </span>
                     <a href={`#service-${s.id}`} className="flex min-h-[44px] items-center font-display text-base font-bold text-fg hover:text-red-hover sm:text-lg">
                       {s.title}
@@ -54,8 +55,8 @@ export function Pricing() {
               <span aria-hidden className="text-red">&gt; </span>What changes the price
             </h3>
             <ul className="mt-4 space-y-2.5 text-[15px] text-soft">
-              {pricing.factors.map((f) => (
-                <li key={f} className="flex gap-3">
+              {pricing.factors.map((f, idx) => (
+                <li key={idx} className="flex gap-3">
                   <span aria-hidden className="mt-[0.6em] h-px w-3 shrink-0 bg-red" />
                   {f}
                 </li>

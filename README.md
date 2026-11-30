@@ -42,6 +42,10 @@ Submissions land in the `contact_submissions` table. Without credentials the for
 - Tables: `page_views` and `events` in `db/schema.sql` (re-run it — it is idempotent).
 - Any element with `data-track="name"` reports a click event.
 
+## Edit services, skills & pricing (admin)
+
+`/admin/content` (link: **Edit content** on the dashboard) lets you add, remove, reorder and edit services, skill groups, the pricing text and each service’s price/timeline. Saving stores the section in the `site_content` table and regenerates the home page and `/llms.txt`. **Restore default** deletes the saved version so the section uses `src/content/site.ts` again. If the database is unreachable the site falls back to `site.ts`.
+
 ## SEO routes
 
 `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/opengraph-image` and JSON-LD are all generated from `site.ts`.

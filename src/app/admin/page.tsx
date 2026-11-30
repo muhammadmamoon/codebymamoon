@@ -66,7 +66,6 @@ function Breakdown({ title, rows, first = 'Name' }: { title: string; rows: Row[]
 }
 
 export default async function AdminDashboard({ searchParams }: { searchParams: { days?: string } }) {
-  // Defence in depth: middleware already guards this route.
   if (!(await verifySessionToken(cookies().get(SESSION_COOKIE)?.value))) redirect('/admin/login');
 
   const days = RANGES.find((r) => String(r) === searchParams.days) ?? 30;
@@ -100,6 +99,9 @@ export default async function AdminDashboard({ searchParams }: { searchParams: {
               </Link>
             ))}
           </nav>
+          <Link href="/admin/content" className="inline-flex min-h-[40px] items-center border border-line px-3.5 font-mono text-[12px] uppercase tracking-[0.12em] text-soft hover:text-fg">
+            Edit content
+          </Link>
           <Link href="/" className="inline-flex min-h-[40px] items-center border border-line px-3.5 font-mono text-[12px] uppercase tracking-[0.12em] text-soft hover:text-fg">
             Site
           </Link>
