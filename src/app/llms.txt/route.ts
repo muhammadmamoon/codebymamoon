@@ -1,0 +1,67 @@
+import { isFilled, nicheLabel, site } from '@/content/site';
+
+// Static plain-text summary for AI agents and LLM crawlers, generated from src/content/site.ts.
+export const dynamic = 'force-static';
+
+function line(label: string, value: string) {
+  return isFilled(value) ? `${label}: ${value}` : null;
+}
+
+export function GET() {
+  const { brand, url } = site;
+  const out: (string | null)[] = [
+    `# ${brand.name}`,
+    '',
+    `> ${site.seo.description}`,
+    '',
+    `- Website: ${url}`,
+    `- Founder: ${brand.founder} (${brand.role})`,
+    `- Location: ${brand.location}, ${brand.timezone}`,
+    line('- Working hours', brand.workingHours),
+    `- Book a 30-min call: ${brand.bookingUrl}`,
+    `- Email: ${brand.email}`,
+    `- WhatsApp: ${brand.whatsapp.display}`,
+    `- GitHub: ${brand.socials.github}`,
+    `- LinkedIn: ${brand.socials.linkedin}`,
+    '',
+    '## Services',
+  ];
+
+  for (const s of site.services) {
+    out.push('', `### ${s.title} (${nicheLabel[s.id]})`, `For: ${s.forWho}`);
+    out.push(`Outcomes: ${s.outcomes.join('; ')}.`);
+    out.push(`Deliverables: ${s.deliverables.join('; ')}.`);
+    out.push(isFilled(s.priceFrom) ? `Projects from: ${s.priceFrom}` : `Price: ${site.pricing.fallback}`);
+    out.push(line('Typical timeline', s.timeline));
+    out.push(`Details: ${url}/#service-${s.id}`);
+  }
+
+  out.push('', '## Case studies (client work)');
+  for (const c of site.caseStudies) {
+    out.push('', `### ${c.client}: ${c.title}`, `Client type: ${c.clientType}`);
+    out.push(`Problem: ${c.problem}`, `Solution: ${c.solution}`);
+    out.push(line('Result', c.result));
+    const stack = c.stack.filter(isFilled);
+    if (stack.length) out.push(`Stack: ${stack.join(', ')}`);
+    if (c.link) out.push(`Live site: ${c.link}`);
+  }
+
+  const demos = site.demos.filter((d) => isFilled(d.link));
+  if (demos.length) {
+    out.push('', '## Demos (not client work)');
+    for (const d of demos) out.push(`- ${d.title}: ${d.description} ${d.link}`);
+  }
+
+  out.push('', '## How we work');
+  site.process.forEach((p, i) => out.push(`${i + 1}. ${p.step}: ${p.detail}`));
+
+  out.push('', '## FAQ');
+  for (const f of site.faq) if (isFilled(f.a)) out.push('', `Q: ${f.q}`, `A: ${f.a}`);
+
+  out.push('', `Privacy: ${url}/privacy`, '');
+
+  const body = out.filter((l): l is string => l !== null).join('\n');
+  return new Response(body, {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+  });
+}
