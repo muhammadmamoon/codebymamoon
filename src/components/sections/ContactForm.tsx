@@ -2,11 +2,15 @@
 
 import { useState, type FormEvent } from 'react';
 
+/** Formspree endpoint: messages are emailed to you by Formspree. */
+const FORM_ENDPOINT = 'https://formspree.io/f/xrgvvzon';
+
 type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string };
 
 /**
- * Posts to /api/contact (stored in MySQL). Without JS it is a plain HTML form post;
- * with JS it submits in place and shows the status inline.
+ * Posts to Formspree. Without JS it is a plain HTML form post (Formspree shows its own thank-you page);
+ * with JS it submits in place and shows the status inline. After a successful send, a copy is also
+ * beaconed to /api/contact so it appears in the MySQL admin panel when the database is configured.
  */
 export function ContactForm({ fallbackEmail }: { fallbackEmail: string }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -21,15 +25,28 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail: string }) {
         body: new FormData(form),
         headers: { Accept: 'application/json' },
       });
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (res.ok && data.ok) {
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; errors?: { message?: string }[] };
+      if (res.ok) {
+        saveCopy(form);
         form.reset();
         setState({ kind: 'sent' });
       } else {
-        setState({ kind: 'error', message: data.error ?? `Something went wrong. Please email ${fallbackEmail}.` });
+        setState({ kind: 'error', message: data.errors?.[0]?.message ?? `Something went wrong. Please email ${fallbackEmail}.` });
       }
     } catch {
       setState({ kind: 'error', message: `Network error. Please email ${fallbackEmail}.` });
+    }
+  }
+
+  /** Best-effort copy for the admin panel; never blocks or fails the visitor's submission. */
+  function saveCopy(form: HTMLFormElement) {
+    try {
+      const copy = new FormData(form);
+      copy.delete('_gotcha');
+      copy.delete('_subject');
+      navigator.sendBeacon?.('/api/contact', copy);
+    } catch {
+      /* ignore */
     }
   }
 
@@ -46,7 +63,8 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail: string }) {
   }
 
   return (
-    <form action="/api/contact" method="POST" onSubmit={onSubmit} className="panel space-y-4 p-6 sm:p-8">
+    <form action={FORM_ENDPOINT} method="POST" onSubmit={onSubmit} className="panel space-y-4 p-6 sm:p-8">
+      <input type="hidden" name="_subject" value="New enquiry from codebymamoon.com" />
       <p className="mono-label text-fg"><span aria-hidden className="text-red">&gt; </span>Or send a message</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -70,10 +88,10 @@ export function ContactForm({ fallbackEmail }: { fallbackEmail: string }) {
         <textarea id="cf-message" name="message" required minLength={10} maxLength={5000} rows={5} className="field resize-y" />
       </div>
 
-      {/* Honeypot for bots: hidden from people and screen readers. */}
+      {/* Formspree honeypot (_gotcha) for bots: hidden from people and screen readers. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label htmlFor="cf-website">Leave this empty</label>
-        <input id="cf-website" name="company_website" type="text" tabIndex={-1} autoComplete="off" />
+        <input id="cf-website" name="_gotcha" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">

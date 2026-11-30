@@ -42,7 +42,7 @@ export default function PrivacyPage() {
             <ul>
               <li>
                 <strong>Contact form:</strong> your name, email, optional phone or WhatsApp number, and your message. These are
-                stored in a MySQL database hosted by Hostinger.
+                sent to me by email through Formspree (formspree.io) and a copy is stored in a MySQL database hosted by Hostinger.
               </li>
               <li>
                 <strong>Booking a call:</strong> bookings go through Calendly. Calendly collects the details you enter (such as
