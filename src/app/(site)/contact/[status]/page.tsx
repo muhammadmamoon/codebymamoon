@@ -27,8 +27,8 @@ export default function ContactStatusPage({ params }: { params: { status: string
   if (!c) notFound();
   return (
     <Container className="py-24">
-      <h1 className="font-display text-4xl font-semibold tracking-tight text-ink">{c.title}</h1>
-      <p className="mt-4 max-w-prose text-lg text-muted">{c.body}</p>
+      <h1 className="font-display text-4xl font-bold tracking-[-0.03em] text-fg">{c.title}</h1>
+      <p className="mt-4 max-w-prose text-lg text-soft">{c.body}</p>
       <div className="mt-8 flex flex-wrap gap-3">
         <ButtonLink href="/">Back to the site</ButtonLink>
         <ButtonLink href={site.brand.bookingUrl} variant="secondary">

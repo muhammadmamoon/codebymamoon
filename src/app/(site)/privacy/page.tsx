@@ -23,12 +23,12 @@ export default function PrivacyPage() {
   return (
     <Container className="py-16 sm:py-20">
       <article className="max-w-prose">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">Privacy</p>
-        <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-ink">Privacy notice</h1>
-        <p className="mt-3 text-muted">Last updated {LAST_UPDATED}</p>
+        <p className="mono-label text-soft"><span aria-hidden className="text-red">&gt; </span>Privacy</p>
+        <h1 className="mt-3 font-display text-4xl font-bold tracking-[-0.03em] text-fg">Privacy notice</h1>
+        <p className="mt-3 font-mono text-[13px] text-muted">Last updated {LAST_UPDATED}</p>
         <TodoNote text="TODO: review this privacy notice before launch" />
 
-        <div className="mt-10 space-y-8 text-[17px] text-ink/90 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-ink [&_li]:mt-2 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
+        <div className="mt-10 space-y-8 text-[17px] text-soft [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-fg [&_strong]:text-fg [&_li]:mt-2 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
           <section>
             <h2>Who I am</h2>
             <p>
@@ -56,8 +56,16 @@ export default function PrivacyPage() {
                 <strong>Server logs:</strong> the site is hosted on Vercel, which keeps standard technical logs (such as IP
                 address and browser type) for security and reliability.
               </li>
+              <li>
+                <strong>Visit statistics:</strong> I count visits with my own simple, cookieless analytics. For each page view I
+                store the page, the referring website, any campaign tags in the link, your country (from the hosting provider),
+                device type, browser and operating system. To count unique visitors I store a code made from a one-way hash of
+                your IP address, browser and the date, which changes every day. Your IP address itself is not stored, and the
+                code can’t be used to follow you from one day to the next. I also count clicks on buttons like “Book a
+                call”. If your browser sends Do Not Track or Global Privacy Control, nothing is recorded.
+              </li>
             </ul>
-            <p>This site does not use advertising trackers or analytics cookies.</p>
+            <p>This site does not use cookies for visitors, advertising trackers or third-party analytics.</p>
           </section>
 
           <section>
@@ -81,7 +89,7 @@ export default function PrivacyPage() {
             <h2>How long I keep it</h2>
             <p>
               Messages from people who don’t become clients are deleted within 12 months. Client records are kept as long as
-              needed for the project and for tax and accounting rules.
+              needed for the project and for tax and accounting rules. Visit statistics are kept for up to 13 months.
             </p>
           </section>
 
