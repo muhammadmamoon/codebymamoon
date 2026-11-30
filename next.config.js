@@ -1,18 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    appDir: true,
+  reactStrictMode: true,
+  poweredByHeader: false,
+  images: {
+    formats: ['image/avif', 'image/webp'],
   },
-   images: {
-  domains: [
-     'img-s-msn-com.akamaized.net',
-      'firebasestorage.googleapis.com',
-      'cdnblog.webkul.com',
-      'res.cloudinary.com',
-      'www.simoneskids.org', 
-  ],
-},
-}
+  // mysql2 is only used by the contact API route; keep it out of the bundle.
+  experimental: {
+    serverComponentsExternalPackages: ['mysql2'],
+  },
+};
 
-module.exports = nextConfig
-
+module.exports = nextConfig;
